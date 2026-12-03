@@ -138,7 +138,7 @@ a{color:var(--blue)}
 #wxBar input[type=range]{width:100%;min-height:30px;padding:0;accent-color:var(--route);border:0;background:none}
 .wxLeg{height:10px;border-radius:5px}.wxLegT{display:flex;justify-content:space-between;font-size:11.5px;color:var(--mute)}
 .wxv{font:700 11.5px var(--ff);color:#fff;text-shadow:0 0 3px #000,0 0 3px #000;white-space:nowrap;text-align:center;line-height:1.1;pointer-events:none}
-@media (max-width:860px){#wxBar{bottom:10px;inset-inline:10px}}
+@media (max-width:860px){#wxBar{bottom:8px;inset-inline:8px;padding:6px 10px;gap:4px}#wxBar .btn.sm{min-height:34px}}
 
 .thumbs{display:flex;gap:6px;overflow-x:auto;margin-top:6px}.thumbs img{width:84px;height:84px;object-fit:cover;border-radius:10px;cursor:pointer;flex:none;background:var(--line)}
 #viewer{position:fixed;inset:0;z-index:950;background:rgba(0,0,0,.92);display:none;align-items:center;justify-content:center;padding:12px}#viewer.on{display:flex}
@@ -165,7 +165,7 @@ a{color:var(--blue)}
     <div class="fab">
       <button id="bLayers" aria-label="نوع الخريطة" title="نوع الخريطة"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3 2 8l10 5 10-5-10-5Z"/><path d="m2 13 10 5 10-5"/></svg></button>
       <button id="bSpring" aria-label="وضع الربيع" title="وضع الربيع"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19c0-8 5-13 15-14-1 10-6 15-14 15"/><path d="M5 19 13 11"/></svg></button>
-      <button id="bRadar" aria-label="رادار الأمطار" title="رادار الأمطار" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M7 15a4 4 0 0 1 .5-8A6 6 0 0 1 19 9a3 3 0 0 1-1 6H7Z"/><path d="M9 18l-1 3M13 18l-1 3M17 18l-1 3"/></svg></button>
+      <button id="bRadar" aria-label="الطقس: مطر وحرارة ورياح" title="الطقس: مطر وحرارة ورياح" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M7 15a4 4 0 0 1 .5-8A6 6 0 0 1 19 9a3 3 0 0 1-1 6H7Z"/><path d="M9 18l-1 3M13 18l-1 3M17 18l-1 3"/></svg></button>
       <button id="bLocate" aria-label="موقعي" title="موقعي"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></button>
       <button id="bFull" aria-label="تكبير الخريطة" title="تكبير الخريطة"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
     </div>
@@ -187,7 +187,7 @@ a{color:var(--blue)}
   </div>
   <nav>
     <button data-tab="sites" aria-current="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21Z"/><circle cx="12" cy="9.5" r="2.5"/></svg>الفياض</button>
-    <button data-tab="weather"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M7 15a4 4 0 0 1 .5-8A6 6 0 0 1 19 9a3 3 0 0 1-1 6H7Z"/><path d="M9 18l-1 3M13 18l-1 3M17 18l-1 3"/></svg>الأمطار</button>
+    <button data-tab="weather"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M7 15a4 4 0 0 1 .5-8A6 6 0 0 1 19 9a3 3 0 0 1-1 6H7Z"/><path d="M9 18l-1 3M13 18l-1 3M17 18l-1 3"/></svg>الطقس</button>
     <button data-tab="trips"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="6" r="2.5"/><path d="M8.5 18H15a3 3 0 0 0 0-6H9a3 3 0 0 1 0-6h6.5"/></svg>رحلاتي</button>
     <button data-tab="add"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>تغطية جديدة</button>
   </nav>
@@ -311,24 +311,25 @@ const photoPicker=()=>`<div class="f" style="display:grid;gap:6px"><span class="
 
 /* ================= weather (Open-Meteo) ================= */
 const WX={data:{},at:0,loading:false,tried:false};
-try{const w=JSON.parse(localStorage.getItem('barr.wx'));if(w&&Date.now()-w.at<3*3600e3){WX.data=w.data;WX.at=w.at}}catch(_){}
+try{const w=JSON.parse(localStorage.getItem('barr.wx2'));if(w&&Date.now()-w.at<3*3600e3){WX.data=w.data;WX.at=w.at}}catch(_){}
 const wxKey=s=>s.lat.toFixed(3)+','+s.lng.toFixed(3);
 async function loadWeather(force){if(WX.loading)return;WX.tried=true;const need=D.sites.filter(s=>force||!WX.data[wxKey(s)]);if(!need.length)return;WX.loading=true;render();
  try{for(let i=0;i<need.length;i+=40){const ch=need.slice(i,i+40);
-   const u=`https://api.open-meteo.com/v1/forecast?latitude=${ch.map(s=>s.lat.toFixed(4)).join(',')}&longitude=${ch.map(s=>s.lng.toFixed(4)).join(',')}&daily=precipitation_sum,precipitation_probability_max&timezone=Asia%2FRiyadh&past_days=14&forecast_days=7`;
+   const u=`https://api.open-meteo.com/v1/forecast?latitude=${ch.map(s=>s.lat.toFixed(4)).join(',')}&longitude=${ch.map(s=>s.lng.toFixed(4)).join(',')}&daily=precipitation_sum,precipitation_probability_max,temperature_2m_max,temperature_2m_min,wind_speed_10m_max&timezone=Asia%2FRiyadh&past_days=14&forecast_days=7`;
    const r=await fetch(u);if(!r.ok)throw 0;let j=await r.json();if(!Array.isArray(j))j=[j];
-   j.forEach((x,k)=>{const d=x.daily;const t=today();const past=[],fut=[];d.time.forEach((ds,n)=>{const o={d:ds,p:d.precipitation_sum[n]??0,pr:d.precipitation_probability_max[n]??0};(ds<t?past:fut).push(o)});
+   j.forEach((x,k)=>{const d=x.daily;const t=today();const past=[],fut=[];d.time.forEach((ds,n)=>{const o={d:ds,p:d.precipitation_sum[n]??0,pr:d.precipitation_probability_max[n]??0,tx:d.temperature_2m_max?.[n],tn:d.temperature_2m_min?.[n],wx:d.wind_speed_10m_max?.[n]};(ds<t?past:fut).push(o)});
      WX.data[wxKey(ch[k])]={past14:past.reduce((a,b)=>a+b.p,0),past7:past.slice(-7).reduce((a,b)=>a+b.p,0),lastRain:[...past].reverse().find(o=>o.p>=1)?.d||null,fut}})}
-  WX.at=Date.now();try{localStorage.setItem('barr.wx',JSON.stringify({at:WX.at,data:WX.data}))}catch(_){}}
+  WX.at=Date.now();try{localStorage.setItem('barr.wx2',JSON.stringify({at:WX.at,data:WX.data}))}catch(_){}}
  catch(e){if(IN_FRAME||location.protocol==='file:'){demoWeather(need);WX.demo=true}else toast('تعذّر جلب توقعات الطقس — تأكد من الاتصال')}
  WX.loading=false;render();drawSites()}
 function demoWeather(list){const t=today();list.forEach((s,k)=>{let seed=Math.abs(Math.round(s.lat*1000+s.lng*777));const rnd=()=>{seed=(seed*9301+49297)%233280;return seed/233280};
- const past=[...Array(14)].map((_,i)=>({d:addDays(t,i-14),p:rnd()>.85?+(rnd()*12).toFixed(1):0}));const fut=[...Array(7)].map((_,i)=>{const p=rnd()>.75?+(rnd()*15).toFixed(1):0;return{d:addDays(t,i),p,pr:p?Math.round(40+rnd()*50):Math.round(rnd()*20)}});
+ const past=[...Array(14)].map((_,i)=>({d:addDays(t,i-14),p:rnd()>.85?+(rnd()*12).toFixed(1):0}));const fut=[...Array(7)].map((_,i)=>{const p=rnd()>.75?+(rnd()*15).toFixed(1):0;return{d:addDays(t,i),p,pr:p?Math.round(40+rnd()*50):Math.round(rnd()*20),tx:Math.round(24+rnd()*6),tn:Math.round(10+rnd()*5),wx:Math.round(12+rnd()*25)}});
  WX.data[wxKey(s)]={past14:past.reduce((a,b)=>a+b.p,0),past7:past.slice(-7).reduce((a,b)=>a+b.p,0),lastRain:[...past].reverse().find(o=>o.p>=1)?.d||null,fut}});WX.at=Date.now()}
 const wxOf=s=>WX.data[wxKey(s)];
 const futSum=w=>w?w.fut.reduce((a,b)=>a+b.p,0):0;
 function rainBadge(s){const w=wxOf(s);if(!w)return'';const f=futSum(w);if(f>=1){const day=w.fut.find(o=>o.p>=1);return`<span class="rain">مطر متوقع ${day?esc(dayName(day.d)):''} · ${f.toFixed(0)} مم</span>`}
  if(w.past14>=3)return`<span class="rain">أمطر آخر أسبوعين · ${w.past14.toFixed(0)} مم</span>`;return''}
+function tempTable(w){if(!w||!w.fut.length||w.fut[0].tx==null)return'';return`<div class="sec" style="margin-top:6px">الحرارة والرياح</div><div style="display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center;font-size:12.5px">${w.fut.map(o=>`<div style="background:var(--card);border:1px solid var(--line);border-radius:10px;padding:6px 2px;display:grid;gap:2px"><span class="note" style="font-size:11.5px">${esc(dayName(o.d).replace('ال',''))}</span><b style="color:#c2410c">${Math.round(o.tx)}°</b><span style="color:var(--blue)">${Math.round(o.tn)}°</span><span class="note" style="font-size:11px">${Math.round(o.wx)} كم/س</span></div>`).join('')}</div><p class="note" style="font-size:12px">الأحمر العظمى · الأزرق الصغرى · سرعة الرياح القصوى</p>`}
 function barsHtml(w){if(!w)return'<p class="note">جاري جلب التوقعات…</p>';const mx=Math.max(5,...w.fut.map(o=>o.p));
  return`<div class="bars">${w.fut.map(o=>`<div><b>${o.p>=0.5?o.p.toFixed(0):''}</b><i style="height:${Math.max(2,o.p/mx*46)}px;opacity:${o.pr>=50?1:.55}"></i>${esc(dayName(o.d).replace('ال',''))}</div>`).join('')}</div>`}
 
@@ -372,7 +373,7 @@ async function radarToggle(){radar.on=!radar.on;$('#bRadar').setAttribute('aria-
  catch(e){toast('تعذّر تحميل الرادار');radar.on=false;$('#bRadar').setAttribute('aria-pressed',false);$('#radarBar').classList.remove('on')}}
 function showFrame(){const f=radar.frames[radar.i];if(!f)return;const nl=L.tileLayer(radar.host+f.path+'/256/{z}/{x}/{y}/2/1_1.png',{opacity:.75,maxNativeZoom:7,maxZoom:19,zIndex:400,attribution:'<a href="https://www.rainviewer.com/" target="_blank">RainViewer</a>'});
  nl.addTo(map);const old=radar.layer;radar.layer=nl;if(old)setTimeout(()=>map.removeLayer(old),350);const d=new Date(f.time*1000);$('#rTime').textContent=fmt(d.getHours()*60+d.getMinutes())}
-$('#bRadar').onclick=radarToggle;
+$('#bRadar').onclick=()=>{if(S.mode)setMode(null);tab('weather');if(!WM.on)wxOpen('rain');vWeather()};
 /* ---- spring mode (NASA GIBS: HLS 30m true color + MODIS NDVI) ---- */
 map.createPane('sAfter').style.zIndex=350;map.createPane('sBefore').style.zIndex=351;
 const SP={on:false,kind:'s2',after:today(),before:addDays(today(),-34),cmp:true,x:.5,la:null,lb:null};
@@ -407,7 +408,7 @@ map.on('move zoom resize viewreset',clipUpdate);
 $('#bSpring').onclick=()=>{if(S.view==='spring'){SP.on=false;springApply();back()}else{SP.on=true;springApply();go('spring')}};
 /* ---- forecast map (Open-Meteo grid) ---- */
 const WM={on:false,kind:'rain',step:0,data:null,bounds:null,img:null,labels:L.layerGroup(),timer:0,loading:false,demo:false};
-const WKIND={rain:'المطر',total:'مجموع المطر ٥ أيام',temp:'الحرارة',wind:'الرياح'};
+const WKIND={rain:'المطر',temp:'الحرارة',wind:'سرعة الرياح',total:'مجموع المطر ٥ أيام'};
 const PAL={rain:[[0,[0,0,0,0]],[.2,[120,190,255,120]],[1,[40,140,240,170]],[4,[20,80,220,200]],[10,[120,40,200,215]],[25,[220,30,160,230]]],
  total:[[0,[0,0,0,0]],[1,[120,190,255,120]],[5,[40,140,240,170]],[15,[20,80,220,200]],[30,[120,40,200,215]],[60,[220,30,160,230]]],
  temp:[[0,[60,90,220,170]],[10,[70,170,230,170]],[18,[90,200,120,170]],[25,[240,220,80,170]],[32,[245,150,50,180]],[40,[220,50,40,190]],[48,[140,20,60,200]]],
@@ -639,7 +640,7 @@ function vSite(){const s=siteById(S.id);if(!s){back();return}const st=stOf(s.id)
   <button class="btn" data-act="spSite">قارن الربيع بالقمر الصناعي</button>
  </div>
  <div class="sec">الأمطار<span class="note">${w?`آخر ٧ أيام ${w.past7.toFixed(0)} مم · آخر ١٤ يوم ${w.past14.toFixed(0)} مم`:''}</span></div>
- ${barsHtml(w)}${w&&w.lastRain?`<p class="note">آخر مطر مؤثر: ${esc(dayName(w.lastRain))} ${esc(w.lastRain)}</p>`:''}
+ ${barsHtml(w)}${tempTable(w)}${w&&w.lastRain?`<p class="note">آخر مطر مؤثر: ${esc(dayName(w.lastRain))} ${esc(w.lastRain)}</p>`:''}
  <div class="sec">تطور الربيع<span class="note">${reps.length} تغطية</span></div>
  ${reps.length?`<ul class="tl">${reps.map(x=>`<li style="--c:${(ST[x.status]||ST.none).c}"><b>${esc((ST[x.status]||ST.none).t)}</b> <span class="note" style="display:inline">· ${esc(x.date)} · ${esc(agoTxt(ago(x.date)))}${x.source?' · '+esc(x.source):''}</span>${x.text?`<p>${esc(x.text)}</p>`:''}${thumbs(x.photos)}<div class="row" style="margin-top:4px">${x.link&&/^https:\/\//.test(x.link)?`<a href="${esc(x.link)}" target="_blank" rel="noopener">المصدر</a>`:''}<button class="btn sm ghost danger" data-act="delRep" data-id="${esc(x.id)}">حذف</button></div></li>`).join('')}</ul>`:'<div class="empty">ما فيه تغطيات بعد</div>'}
  <div class="sec">الموقع</div>
@@ -648,16 +649,16 @@ function vSite(){const s=siteById(S.id);if(!s){back();return}const st=stOf(s.id)
  <div class="grid2"><button class="btn" data-act="move">عدّل مكانها</button><button class="btn danger" data-act="delSite">احذف الروضة</button></div>`;
  S.lastSite=s.id;if(!SP.on)map.setView([s.lat,s.lng],Math.max(map.getZoom(),12))}
 
-function vWeather(){head('الأمطار','وين بيطيح المطر في فياضك؟');
+function vWeather(){head('الطقس','مطر وحرارة ورياح لخمس أيام');
  const rows=D.sites.map(s=>({s,w:wxOf(s)})).sort((a,b)=>futSum(b.w)-futSum(a.w)||((b.w?b.w.past14:0)-(a.w?a.w.past14:0)));
  const any=rows.some(x=>futSum(x.w)>=1);
- P.innerHTML=`<div class="hero" style="background:light-dark(#e4eef9,#16263a)"><h2 style="font-size:20px">${WX.loading?'جاري جلب التوقعات…':any?'فيه أمطار متوقعة على بعض فياضك':'ما فيه أمطار متوقعة الأسبوع هذا'}</h2>
-  <p class="note">توقعات ٧ أيام لكل روضة، ومجموع المطر في آخر أسبوعين، وهو مؤشر جيد إن الربيع بيطلع بعده بأيام.</p>
-  <div class="grid2"><button class="btn" data-act="radar">${radar.on?'إخفاء الرادار':'رادار آخر ساعتين'}</button><button class="btn" data-act="wxRefresh">تحديث التوقعات</button></div></div>
- <div class="sec">خريطة التوقعات لخمس أيام<span class="note">كل ٣ ساعات</span></div>
+ P.innerHTML=`<div class="sec" style="font-size:17px">خريطة الطقس<span class="note">اختر وش تبي تشوف على الخريطة</span></div>
  <div class="grid2">${Object.entries(WKIND).map(([k,v])=>`<button class="btn ${WM.on&&WM.kind===k?'pri':''}" data-act="wxMap" data-id="${k}">${v}</button>`).join('')}</div>
  ${WM.on?`<div class="chips" style="flex-wrap:wrap">${[0,1,2,3,4].map(d=>{const t=stepTime(0);t.setHours(0,0,0,0);t.setDate(t.getDate()+d);return`<button class="chip" data-act="wxDay" data-id="${d}">${d===0?'اليوم':esc(DAYS[t.getDay()])}</button>`}).join('')}</div>
- <p class="note">حرّك المؤشر تحت الخريطة أو اضغط ▶ عشان تشوف الحالة تتحرك. لو حرّكت الخريطة لمنطقة ثانية تنجلب توقعاتها تلقائيًا.</p><button class="btn ghost" data-act="wxMapOff">إخفاء خريطة التوقعات</button>`:''}
+ <p class="note">حرّك المؤشر اللي تحت الخريطة أو اضغط ▶ عشان تشوف الحالة تتحرك ساعة بساعة. لو حرّكت الخريطة لمنطقة ثانية تنجلب توقعاتها تلقائيًا.</p><button class="btn ghost" data-act="wxMapOff">إخفاء خريطة الطقس</button>`:'<p class="note">تطلع الألوان والأرقام على الخريطة فوق، وتحتها شريط الوقت.</p>'}
+ <div class="hero" style="background:light-dark(#e4eef9,#16263a)"><h2 style="font-size:18px">${WX.loading?'جاري جلب التوقعات…':any?'فيه أمطار متوقعة على بعض فياضك':'ما فيه أمطار متوقعة على فياضك الأسبوع هذا'}</h2>
+  <p class="note">تحت: توقعات ٧ أيام لكل روضة، ومجموع المطر في آخر أسبوعين. افتح أي روضة تشوف حرارتها ورياحها.</p>
+  <div class="grid2"><button class="btn" data-act="radar">${radar.on?'إخفاء الرادار':'رادار المطر (آخر ساعتين)'}</button><button class="btn" data-act="wxRefresh">تحديث التوقعات</button></div></div>
  ${rows.map(({s,w})=>`<button class="card" data-act="open" data-id="${esc(s.id)}"><span class="t"><span class="dot" style="background:${ST[stOf(s.id)].c}"></span>${esc(s.name)}</span>
   ${w?`<span class="m"><span>الأسبوع الجاي: <b style="color:var(--blue)">${futSum(w).toFixed(0)} مم</b></span><span>آخر أسبوعين: ${w.past14.toFixed(0)} مم</span></span>${barsHtml(w)}`:'<span class="note">—</span>'}</button>`).join('')}
  ${WX.demo?'<p class="warn">بيانات طقس تجريبية في هذا العرض — النسخة المستقلة تجيب التوقعات الحقيقية</p>':''}
