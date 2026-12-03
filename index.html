@@ -6,6 +6,8 @@
 <meta name="theme-color" content="#1f3d2a">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>دفتر البر</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Reem+Kufi:wght@600&display=swap" rel="stylesheet">
 <style>
@@ -174,6 +176,7 @@ a{color:var(--blue)}
       <button data-base="sat">قمر صناعي فقط</button>
       <button data-base="topo">تضاريس</button>
       <button data-base="osm">شوارع</button>
+      <button id="offMenu">حفظ الخرائط بدون إنترنت…</button>
       <button id="lyMenu" style="border-top:1px solid var(--line);border-radius:0 0 10px 10px">طبقات إضافية (مياه، بنزين)…</button>
     </div>
     <div id="banner"><span id="bText"></span><button id="bUndo">تراجع</button><button id="bDone">تم</button></div>
@@ -450,6 +453,7 @@ function renderMapFilter(){const counts={};let rainN=0;D.sites.forEach(s=>{const
 $('#mapFilter').addEventListener('click',e=>{const b=e.target.closest('[data-f]');if(!b)return;S.filter=b.dataset.f;drawSites();if(S.view==='sites')vSites();else renderMapFilter()});
 ['mousedown','touchstart','dblclick','wheel'].forEach(ev=>$('#mapFilter').addEventListener(ev,e=>e.stopPropagation(),{passive:true}));
 $('#bLayers').onclick=e=>{e.stopPropagation();$('#layers').classList.toggle('on')};
+$('#offMenu').onclick=e=>{e.stopPropagation();$('#layers').classList.remove('on');go('offline')};
 $('#lyMenu').onclick=e=>{e.stopPropagation();$('#layers').classList.remove('on');go('layers')};
 $('#layers').onclick=e=>{const b=e.target.closest('[data-base]');if(b){setBase(b.dataset.base);$('#layers').classList.remove('on')}};
 document.addEventListener('click',e=>{if(!e.target.closest('#layers,#bLayers'))$('#layers').classList.remove('on')});
@@ -524,7 +528,7 @@ function addStop(st){const t=tripById(S.id);if(!t)return;const l=t.stops[t.stops
 const P=$('#panel');
 function head(title,sub,showBack){$('#title').textContent=title;$('#subtitle').textContent=sub||'';$('#back').classList.toggle('on',!!showBack)}
 function render(){setTimeout(fillThumbs,0);const v=S.view;
- if(v==='sites')vSites();else if(v==='site')vSite();else if(v==='weather')vWeather();else if(v==='trips')vTrips();else if(v==='trip')vTrip();else if(v==='add')vAdd();else if(v==='report')vReport();else if(v==='pickSite')vPickSite();else if(v==='backup')vBackup();else if(v==='spring')vSpring();else if(v==='layers')vLayers();else if(v==='export')vExport()}
+ if(v==='sites')vSites();else if(v==='site')vSite();else if(v==='weather')vWeather();else if(v==='trips')vTrips();else if(v==='trip')vTrip();else if(v==='add')vAdd();else if(v==='report')vReport();else if(v==='pickSite')vPickSite();else if(v==='backup')vBackup();else if(v==='spring')vSpring();else if(v==='layers')vLayers();else if(v==='offline')vOffline();else if(v==='export')vExport()}
 function vSpring(){head('وضع الربيع','صور أقمار صناعية حسب التاريخ',true);
  const qb=[[14,'قبل أسبوعين'],[30,'قبل شهر'],[60,'قبل شهرين'],[365,'قبل سنة']];
  P.innerHTML=`<div class="hero"><p style="margin:0">قارن الروضة بين تاريخين: اسحب الخط في الخريطة يمين ويسار. الخضرة اللي تطلع في «بعد» وما كانت في «قبل» هي الربيع.</p></div>
@@ -573,6 +577,32 @@ function vLayers(){head('طبقات إضافية','محطات مياه وغير�
  <label class="f">رابط Google My Maps (اختياري — للتحديث)<input id="lyUrl" dir="ltr" placeholder="https://www.google.com/maps/d/…?mid=…"></label>
  <button class="btn pri" data-act="lyNew">اختر ملف KML وأضف الطبقة</button>
  <p class="note">من Google My Maps: افتح الخريطة ← القائمة ⋮ ← «تصدير إلى KML/KMZ» ← اختر «KML» بدل KMZ ← نزّل الملف واختره هنا. ولو حطيت الرابط، تقدر تضغط «تحديث من المصدر» إذا عدّلها صاحبها (يشتغل إذا سمحت قوقل بالقراءة).</p>`}
+/* ---- offline maps ---- */
+const OFF={run:false,done:0,total:0,err:0};
+const t2x=(lng,z)=>Math.floor((lng+180)/360*2**z),t2y=(lat,z)=>{const r=lat*Math.PI/180;return Math.floor((1-Math.log(Math.tan(r)+1/Math.cos(r))/Math.PI)/2*2**z)};
+function offPlan(extra){const b=map.getBounds(),z0=Math.max(5,map.getZoom());let z1=Math.min(17,z0+extra);const cnt=z=>{const x0=t2x(b.getWest(),z),x1=t2x(b.getEast(),z),y0=t2y(b.getNorth(),z),y1=t2y(b.getSouth(),z);return(x1-x0+1)*(y1-y0+1)};
+ let tot=0;for(let z=Math.max(5,z0-3);z<=z1;z++)tot+=cnt(z)*3;while(tot>4500&&z1>z0){tot-=cnt(z1)*3;z1--}return{b,z0,z1,tot}}
+async function offStart(extra){if(IN_FRAME||!('caches' in window)){toast('الحفظ بدون إنترنت يشتغل في التطبيق على GitHub بس');return}const p=offPlan(extra);const urls=[];
+ for(let z=Math.max(5,p.z0-3);z<=p.z1;z++){const x0=t2x(p.b.getWest(),z),x1=t2x(p.b.getEast(),z),y0=t2y(p.b.getNorth(),z),y1=t2y(p.b.getSouth(),z);
+  for(let x=x0;x<=x1;x++)for(let y=y0;y<=y1;y++)['World_Imagery','Reference/World_Transportation','Reference/World_Boundaries_and_Places'].forEach(l=>urls.push(`${ESRI}${l}/MapServer/tile/${z}/${y}/${x}`))}
+ const c=await caches.open('barr-tiles');Object.assign(OFF,{run:true,done:0,total:urls.length,err:0});vOffline();let i=0;
+ const worker=async()=>{while(OFF.run&&i<urls.length){const u=urls[i++];try{if(!(await c.match(u))){const r=await fetch(u,{mode:'no-cors'});await c.put(u,r)}}catch(e){OFF.err++}OFF.done++;if(OFF.done%40===0&&S.view==='offline')vOffline()}};
+ await Promise.all([1,2,3,4,5,6].map(worker));const ok=OFF.run;OFF.run=false;
+ try{const a=JSON.parse(localStorage.getItem('barr.offAreas')||'[]');a.unshift({at:Date.now(),n:urls.length,z:p.z1,c:[+p.b.getCenter().lat.toFixed(3),+p.b.getCenter().lng.toFixed(3)]});localStorage.setItem('barr.offAreas',JSON.stringify(a.slice(0,20)))}catch(_){}
+ toast(ok?`حُفظت المنطقة: ${OFF.done-OFF.err} صورة خريطة`:'توقف الحفظ');if(S.view==='offline')vOffline()}
+async function vOffline(){head('بدون إنترنت','احفظ خرائط المنطقة قبل تطلع',true);const sw=navigator.serviceWorker&&navigator.serviceWorker.controller;let used='';
+ try{const e=await navigator.storage.estimate();used=`المساحة المستخدمة: ${(e.usage/1048576).toFixed(0)} م.ب`}catch(_){}
+ const pA=offPlan(3),pB=offPlan(5);let areas=[];try{areas=JSON.parse(localStorage.getItem('barr.offAreas')||'[]')}catch(_){}
+ P.innerHTML=`<div class="hero"><p style="margin:0">${sw?'✓ التطبيق محفوظ في جوالك ويفتح بدون إنترنت. فياضك ورحلاتك وصورك محفوظة كلها.':'افتح التطبيق مرة وأنت متصل بالإنترنت عشان ينحفظ للاستخدام بدون إنترنت.'}</p></div>
+ <div class="sec">خرائط المنطقة</div>
+ <p class="note">كبّر الخريطة على المنطقة اللي بتروحها (مثلًا الفياض اللي في رحلتك)، وبعدين اضغط حفظ. تنحفظ صور القمر الصناعي مع الشوارع والأسماء.</p>
+ ${OFF.run?`<div class="sum"><b>جاري الحفظ… ${OFF.done} من ${OFF.total}</b><div style="height:8px;border-radius:4px;background:var(--line)"><div style="height:8px;border-radius:4px;background:var(--green);width:${(OFF.done/OFF.total*100).toFixed(0)}%"></div></div><button class="btn sm" data-act="offStop">إيقاف</button></div>`:
+ `<div class="grid2"><button class="btn pri" data-act="offGo" data-id="3">حفظ عادي (~${Math.round(pA.tot/3)} صورة)</button><button class="btn" data-act="offGo" data-id="5">تفاصيل أعلى (~${Math.round(pB.tot/3)})</button></div>`}
+ ${S.id&&tripById(S.id)?'':''}<button class="btn" data-act="offTrip">احفظ خرائط آخر رحلة فتحتها</button>
+ <p class="note">${esc(used)}</p>
+ ${areas.length?`<div class="sec">مناطق محفوظة</div>${areas.map(a=>`<button class="card" data-act="offView" data-id="${a.c.join(',')}"><span class="t">منطقة حول ${a.c.join(', ')}</span><span class="m"><span>${esc(ymd(new Date(a.at)))}</span><span>${a.n} صورة</span></span></button>`).join('')}`:''}
+ <button class="btn ghost danger" data-act="offClear">حذف كل الخرائط المحفوظة</button>
+ <p class="note">بدون إنترنت: الخريطة المحفوظة، والفياض، والرحلات، والصور، وآخر توقعات طقس جلبتها تشتغل. أما الرادار وحساب الطرق الجديدة والبحث عن المحطات فتحتاج إنترنت.</p>`}
 function vExport(){const e=S.exp||{name:'',text:''};head('انسخ الملف',e.name,true);
  P.innerHTML=`<p class="note">التنزيل غير متاح داخل هذا العرض. انسخ النص واحفظه في ملف باسم <b dir="ltr">${esc(e.name)}</b> — أو استخدم النسخة المستقلة وينزل مباشرة.</p>
  <button class="btn pri" data-act="copyExp">نسخ</button><textarea readonly dir="ltr" style="min-height:300px;font-size:12px">${esc(e.text)}</textarea>`}
@@ -590,6 +620,7 @@ function vSites(){head('دفتر البر','فياض الربيع، الطقس،
  ${list.length?list.map(siteCard).join(''):`<div class="empty">ما فيه فياض تطابق البحث</div>`}
  <button class="btn pri" data-act="tab" data-id="add">+ أضف روضة أو تغطية</button>
  <button class="btn ghost" data-act="go" data-id="layers">طبقات إضافية: محطات المياه والبنزين</button>
+ <button class="btn ghost" data-act="go" data-id="offline">حفظ الخرائط بدون إنترنت</button>
  <button class="btn ghost" data-act="go" data-id="backup">نسخة احتياطية ونقل البيانات</button>`;
  const qi=$('#q');qi.oninput=()=>{S.q=qi.value;const pos=qi.selectionStart;vSites();const n=$('#q');n.focus();n.setSelectionRange(pos,pos)};
  if(!WX.tried)loadWeather()}
@@ -637,7 +668,7 @@ function vTrips(){head('رحلاتي','خطط رحلتك واحسب أوقاته
  P.innerHTML=`<button class="btn org" data-act="newTrip">+ رحلة جديدة</button>
  ${D.trips.length?D.trips.map(t=>{const p=plan(t);let k=0;p.days.forEach(d=>k+=d.road+d.off);return`<button class="card" data-act="openTrip" data-id="${esc(t.id)}"><span class="t">${esc(t.name)}</span><span class="m"><span>${esc(t.date)}</span><span>${t.stops.length} نقاط</span><span>${k.toFixed(0)} كم</span><span>${p.days.length>1?p.days.length+' أيام':'يوم واحد'}</span></span></button>`}).join(''):'<div class="empty">ما عندك رحلات بعد</div>'}`}
 
-function vTrip(){const t=tripById(S.id);if(!t){back();return}head(t.name,'',true);const p=plan(t);const last=t.stops.length-1;
+function vTrip(){const t=tripById(S.id);if(!t){back();return}S.lastTrip=t.id;head(t.name,'',true);const p=plan(t);const last=t.stops.length-1;
  let km=0,ko=0;p.days.forEach(d=>{km+=d.road;ko+=d.off});
  P.innerHTML=`<label class="f">اسم الرحلة<input data-tf="name" value="${esc(t.name)}"></label>
  <div class="grid3"><label class="f">التاريخ<input type="date" data-tf="date" value="${esc(t.date)}"></label><label class="f">الانطلاق<input type="time" data-tf="start" value="${esc(t.start)}"></label><label class="f">اليوم التالي<input type="time" data-tf="next" value="${esc(t.next)}"></label></div>
@@ -764,6 +795,11 @@ P.addEventListener('click',e=>{const b=e.target.closest('[data-act],[data-sa]');
  else if(a==='lyRef'){refreshLayer(D.layers.find(x=>x.id===id))}
  else if(a==='lyDel'){if(b.dataset.sure){D.layers=D.layers.filter(x=>x.id!==id);save();drawLayers();vLayers()}else{b.dataset.sure=1;b.textContent='متأكد؟'}}
  else if(a==='addPhotos'){$('#photoFile').click()}
+ else if(a==='offGo')offStart(+id);
+ else if(a==='offStop'){OFF.run=false}
+ else if(a==='offTrip'){const t=S.lastTrip&&tripById(S.lastTrip)||D.trips[D.trips.length-1];if(!t){toast('ما فيه رحلات');return}map.fitBounds(L.latLngBounds(t.stops.map(s=>[s.lat,s.lng])),{padding:[20,20]});setTimeout(()=>{offStart(3)},600)}
+ else if(a==='offView'){const [la,ln]=id.split(',').map(Number);map.setView([la,ln],11)}
+ else if(a==='offClear'){if(b.dataset.sure){caches.delete('barr-tiles').then(()=>{localStorage.removeItem('barr.offAreas');toast('حُذفت الخرائط');vOffline()})}else{b.dataset.sure=1;b.textContent='متأكد؟ اضغط مرة ثانية'}}
  else if(a==='copyExp'){navigator.clipboard.writeText(S.exp.text).then(()=>toast('نُسخ'),()=>{const t=P.querySelector('textarea');t.select();toast('حدّد النص وانسخه')})}
  else if(a==='export'){(async()=>{const photos={};for(const r of D.reports)for(const id of r.photos||[]){const u=await phGet(id);if(u)photos[id]=u}dl('barr-backup-'+today()+'.json',JSON.stringify({...D,photos}),'application/json');toast('تم التصدير')})()}
  else if(a==='import')$('#importFile').click();
@@ -805,6 +841,8 @@ $('#importFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{c
 setBase(base);drawSites();drawLayers();render();
 const b0=L.latLngBounds(D.sites.map(s=>[s.lat,s.lng]));if(b0.isValid())map.fitBounds(b0,{padding:[30,30]});
 loadWeather();
+if('serviceWorker' in navigator&&location.protocol==='https:'&&!IN_FRAME)navigator.serviceWorker.register('sw.js').catch(()=>{});
+const netState=()=>{if(!navigator.onLine)toast('أنت بدون إنترنت — تشتغل بآخر بيانات وخرائط محفوظة')};window.addEventListener('offline',netState);window.addEventListener('online',()=>toast('رجع الإنترنت'));if(!navigator.onLine)setTimeout(netState,800);
 /* ---- feed: data.json next to the app (GitHub Pages) ---- */
 (async()=>{if(IN_FRAME||!/^https?:$/.test(location.protocol))return;try{const r=await fetch('data.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();
  D.feedHash=D.feedHash||{};let n=0;const hsh=x=>{const t=JSON.stringify(x);let h=0;for(let i=0;i<t.length;i++)h=(h*31+t.charCodeAt(i))|0;return h};
