@@ -137,6 +137,7 @@ a{color:var(--blue)}
 #wxBar.on{display:grid}#wxBar .top{display:flex;align-items:center;gap:8px}#wxBar b{font-size:15px;flex:1}
 #wxBar input[type=range]{width:100%;min-height:30px;padding:0;accent-color:var(--route);border:0;background:none}
 .wxLeg{height:10px;border-radius:5px}.wxLegT{display:flex;justify-content:space-between;font-size:11.5px;color:var(--mute)}
+.gust{font-size:11.5px;font-weight:700;color:#d97706}.gust::before{content:'⚡'}.wxg{color:#fdba74;font-size:11px}
 .wxv{font:700 11.5px var(--ff);color:#fff;text-shadow:0 0 3px #000,0 0 3px #000;white-space:nowrap;text-align:center;line-height:1.1;pointer-events:none}
 @media (max-width:860px){#wxBar{bottom:8px;inset-inline:8px;padding:6px 10px;gap:4px}#wxBar .btn.sm{min-height:34px}}
 
@@ -311,25 +312,25 @@ const photoPicker=()=>`<div class="f" style="display:grid;gap:6px"><span class="
 
 /* ================= weather (Open-Meteo) ================= */
 const WX={data:{},at:0,loading:false,tried:false};
-try{const w=JSON.parse(localStorage.getItem('barr.wx2'));if(w&&Date.now()-w.at<3*3600e3){WX.data=w.data;WX.at=w.at}}catch(_){}
+try{const w=JSON.parse(localStorage.getItem('barr.wx3'));if(w&&Date.now()-w.at<3*3600e3){WX.data=w.data;WX.at=w.at}}catch(_){}
 const wxKey=s=>s.lat.toFixed(3)+','+s.lng.toFixed(3);
 async function loadWeather(force){if(WX.loading)return;WX.tried=true;const need=D.sites.filter(s=>force||!WX.data[wxKey(s)]);if(!need.length)return;WX.loading=true;render();
  try{for(let i=0;i<need.length;i+=40){const ch=need.slice(i,i+40);
-   const u=`https://api.open-meteo.com/v1/forecast?latitude=${ch.map(s=>s.lat.toFixed(4)).join(',')}&longitude=${ch.map(s=>s.lng.toFixed(4)).join(',')}&daily=precipitation_sum,precipitation_probability_max,temperature_2m_max,temperature_2m_min,wind_speed_10m_max&timezone=Asia%2FRiyadh&past_days=14&forecast_days=7`;
+   const u=`https://api.open-meteo.com/v1/forecast?latitude=${ch.map(s=>s.lat.toFixed(4)).join(',')}&longitude=${ch.map(s=>s.lng.toFixed(4)).join(',')}&daily=precipitation_sum,precipitation_probability_max,temperature_2m_max,temperature_2m_min,wind_speed_10m_max,wind_gusts_10m_max&timezone=Asia%2FRiyadh&past_days=14&forecast_days=7`;
    const r=await fetch(u);if(!r.ok)throw 0;let j=await r.json();if(!Array.isArray(j))j=[j];
-   j.forEach((x,k)=>{const d=x.daily;const t=today();const past=[],fut=[];d.time.forEach((ds,n)=>{const o={d:ds,p:d.precipitation_sum[n]??0,pr:d.precipitation_probability_max[n]??0,tx:d.temperature_2m_max?.[n],tn:d.temperature_2m_min?.[n],wx:d.wind_speed_10m_max?.[n]};(ds<t?past:fut).push(o)});
+   j.forEach((x,k)=>{const d=x.daily;const t=today();const past=[],fut=[];d.time.forEach((ds,n)=>{const o={d:ds,p:d.precipitation_sum[n]??0,pr:d.precipitation_probability_max[n]??0,tx:d.temperature_2m_max?.[n],tn:d.temperature_2m_min?.[n],wx:d.wind_speed_10m_max?.[n],wg:d.wind_gusts_10m_max?.[n]};(ds<t?past:fut).push(o)});
      WX.data[wxKey(ch[k])]={past14:past.reduce((a,b)=>a+b.p,0),past7:past.slice(-7).reduce((a,b)=>a+b.p,0),lastRain:[...past].reverse().find(o=>o.p>=1)?.d||null,fut}})}
-  WX.at=Date.now();try{localStorage.setItem('barr.wx2',JSON.stringify({at:WX.at,data:WX.data}))}catch(_){}}
+  WX.at=Date.now();try{localStorage.setItem('barr.wx3',JSON.stringify({at:WX.at,data:WX.data}))}catch(_){}}
  catch(e){if(IN_FRAME||location.protocol==='file:'){demoWeather(need);WX.demo=true}else toast('تعذّر جلب توقعات الطقس — تأكد من الاتصال')}
  WX.loading=false;render();drawSites()}
 function demoWeather(list){const t=today();list.forEach((s,k)=>{let seed=Math.abs(Math.round(s.lat*1000+s.lng*777));const rnd=()=>{seed=(seed*9301+49297)%233280;return seed/233280};
- const past=[...Array(14)].map((_,i)=>({d:addDays(t,i-14),p:rnd()>.85?+(rnd()*12).toFixed(1):0}));const fut=[...Array(7)].map((_,i)=>{const p=rnd()>.75?+(rnd()*15).toFixed(1):0;return{d:addDays(t,i),p,pr:p?Math.round(40+rnd()*50):Math.round(rnd()*20),tx:Math.round(24+rnd()*6),tn:Math.round(10+rnd()*5),wx:Math.round(12+rnd()*25)}});
+ const past=[...Array(14)].map((_,i)=>({d:addDays(t,i-14),p:rnd()>.85?+(rnd()*12).toFixed(1):0}));const fut=[...Array(7)].map((_,i)=>{const p=rnd()>.75?+(rnd()*15).toFixed(1):0;return{d:addDays(t,i),p,pr:p?Math.round(40+rnd()*50):Math.round(rnd()*20),tx:Math.round(24+rnd()*6),tn:Math.round(10+rnd()*5),wx:Math.round(12+rnd()*25),wg:0}}).map(o=>({...o,wg:Math.round(o.wx*(1.4+rnd()*.5))}));
  WX.data[wxKey(s)]={past14:past.reduce((a,b)=>a+b.p,0),past7:past.slice(-7).reduce((a,b)=>a+b.p,0),lastRain:[...past].reverse().find(o=>o.p>=1)?.d||null,fut}});WX.at=Date.now()}
 const wxOf=s=>WX.data[wxKey(s)];
 const futSum=w=>w?w.fut.reduce((a,b)=>a+b.p,0):0;
 function rainBadge(s){const w=wxOf(s);if(!w)return'';const f=futSum(w);if(f>=1){const day=w.fut.find(o=>o.p>=1);return`<span class="rain">مطر متوقع ${day?esc(dayName(day.d)):''} · ${f.toFixed(0)} مم</span>`}
  if(w.past14>=3)return`<span class="rain">أمطر آخر أسبوعين · ${w.past14.toFixed(0)} مم</span>`;return''}
-function tempTable(w){if(!w||!w.fut.length||w.fut[0].tx==null)return'';return`<div class="sec" style="margin-top:6px">الحرارة والرياح</div><div style="display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center;font-size:12.5px">${w.fut.map(o=>`<div style="background:var(--card);border:1px solid var(--line);border-radius:10px;padding:6px 2px;display:grid;gap:2px"><span class="note" style="font-size:11.5px">${esc(dayName(o.d).replace('ال',''))}</span><b style="color:#c2410c">${Math.round(o.tx)}°</b><span style="color:var(--blue)">${Math.round(o.tn)}°</span><span class="note" style="font-size:11px">${Math.round(o.wx)} كم/س</span></div>`).join('')}</div><p class="note" style="font-size:12px">الأحمر العظمى · الأزرق الصغرى · سرعة الرياح القصوى</p>`}
+function tempTable(w){if(!w||!w.fut.length||w.fut[0].tx==null)return'';return`<div class="sec" style="margin-top:6px">الحرارة والرياح</div><div style="display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center;font-size:12.5px">${w.fut.map(o=>`<div style="background:var(--card);border:1px solid var(--line);border-radius:10px;padding:6px 2px;display:grid;gap:2px"><span class="note" style="font-size:11.5px">${esc(dayName(o.d).replace('ال',''))}</span><b style="color:#c2410c">${Math.round(o.tx)}°</b><span style="color:var(--blue)">${Math.round(o.tn)}°</span><span style="font-size:11.5px">${Math.round(o.wx)}</span>${o.wg!=null?`<span class="gust">${Math.round(o.wg)}</span>`:''}</div>`).join('')}</div><p class="note" style="font-size:12px">الأحمر العظمى · الأزرق الصغرى · الرياح كم/س: الرقم العادي <b>السرعة</b>، والرقم البرتقالي <b class="gust">الهبات</b> (أقوى دفعة متوقعة)</p>`}
 function barsHtml(w){if(!w)return'<p class="note">جاري جلب التوقعات…</p>';const mx=Math.max(5,...w.fut.map(o=>o.p));
  return`<div class="bars">${w.fut.map(o=>`<div><b>${o.p>=0.5?o.p.toFixed(0):''}</b><i style="height:${Math.max(2,o.p/mx*46)}px;opacity:${o.pr>=50?1:.55}"></i>${esc(dayName(o.d).replace('ال',''))}</div>`).join('')}</div>`}
 
@@ -423,11 +424,11 @@ function valAt(pt,i){const h=hourIdx(i);const H=pt.h;if(WM.kind==='total'){let s
 async function wxGrid(){if(WM.loading)return;WM.loading=true;$('#wxTime').textContent='جاري جلب التوقعات…';
  const b=map.getBounds().pad(.15);const n=13;const la0=b.getSouth(),la1=b.getNorth(),ln0=b.getWest(),ln1=b.getEast();const pts=[];
  for(let i=0;i<n;i++)for(let j=0;j<n;j++)pts.push({lat:+(la0+(la1-la0)*(i+.5)/n).toFixed(3),lng:+(ln0+(ln1-ln0)*(j+.5)/n).toFixed(3)});
- try{const u=`https://api.open-meteo.com/v1/forecast?latitude=${pts.map(p=>p.lat).join(',')}&longitude=${pts.map(p=>p.lng).join(',')}&hourly=precipitation,temperature_2m,wind_speed_10m,wind_direction_10m&timezone=Asia%2FRiyadh&forecast_days=6`;
+ try{const u=`https://api.open-meteo.com/v1/forecast?latitude=${pts.map(p=>p.lat).join(',')}&longitude=${pts.map(p=>p.lng).join(',')}&hourly=precipitation,temperature_2m,wind_speed_10m,wind_gusts_10m,wind_direction_10m&timezone=Asia%2FRiyadh&forecast_days=6`;
   const r=await fetch(u);if(!r.ok)throw 0;let j=await r.json();if(!Array.isArray(j))j=[j];
-  j.forEach((x,k)=>{const h=x.hourly;pts[k].h={p:h.precipitation,t:h.temperature_2m,w:h.wind_speed_10m,d:h.wind_direction_10m}});
+  j.forEach((x,k)=>{const h=x.hourly;pts[k].h={p:h.precipitation,t:h.temperature_2m,w:h.wind_speed_10m,g:h.wind_gusts_10m,d:h.wind_direction_10m}});
   WM.data={pts,n,t0:new Date(j[0].hourly.time[0]+':00').getTime()};WM.demo=false}
- catch(e){if(IN_FRAME||location.protocol==='file:'){const t0=new Date();t0.setHours(0,0,0,0);pts.forEach((p,k)=>{const H={p:[],t:[],w:[],d:[]};for(let h=0;h<144;h++){const ph=Math.sin((p.lat*3+p.lng*2+h/9));H.p.push(Math.max(0,ph*6-3)*(h>30&&h<80?1:.2));H.t.push(24-((p.lat-24)*2)+8*Math.sin((h%24-9)/24*2*Math.PI));H.w.push(12+10*Math.abs(Math.sin(p.lng+h/7)));H.d.push((h*7+p.lat*40)%360)}p.h=H});WM.data={pts,n,t0:t0.getTime()};WM.demo=true}
+ catch(e){if(IN_FRAME||location.protocol==='file:'){const t0=new Date();t0.setHours(0,0,0,0);pts.forEach((p,k)=>{const H={p:[],t:[],w:[],g:[],d:[]};for(let h=0;h<144;h++){const ph=Math.sin((p.lat*3+p.lng*2+h/9));H.p.push(Math.max(0,ph*6-3)*(h>30&&h<80?1:.2));H.t.push(24-((p.lat-24)*2)+8*Math.sin((h%24-9)/24*2*Math.PI));H.w.push(12+10*Math.abs(Math.sin(p.lng+h/7)));H.g.push(H.w[h]*1.6);H.d.push((h*7+p.lat*40)%360)}p.h=H});WM.data={pts,n,t0:t0.getTime()};WM.demo=true}
   else{toast('تعذّر جلب خريطة التوقعات');WM.loading=false;return}}
  WM.bounds=L.latLngBounds([la0,ln0],[la1,ln1]);WM.loading=false;wxDraw()}
 function wxDraw(){if(!WM.on||!WM.data)return;const {pts,n}=WM.data;const c=document.createElement('canvas');c.width=n;c.height=n;const g=c.getContext('2d');const im=g.createImageData(n,n);
@@ -436,12 +437,12 @@ function wxDraw(){if(!WM.on||!WM.data)return;const {pts,n}=WM.data;const c=docum
  const url=big.toDataURL();if(WM.img)WM.img.setUrl(url);else WM.img=L.imageOverlay(url,WM.bounds,{opacity:.8,zIndex:390,interactive:false}).addTo(map);WM.img.setBounds(WM.bounds);
  WM.labels.clearLayers();if(!map.hasLayer(WM.labels))WM.labels.addTo(map);const sk=map.getZoom()>=8?1:2;
  pts.forEach((p,k)=>{const i=Math.floor(k/n),j=k%n;if(i%sk||j%sk)return;const v=valAt(p,WM.step);if(v==null)return;let html='';
-  if(WM.kind==='wind'){const d=p.h.d[hourIdx(WM.step)]||0;html=`<div class="wxv"><span style="display:inline-block;transform:rotate(${d+180}deg);font-size:15px">↑</span><br>${Math.round(v)}</div>`}
+  if(WM.kind==='wind'){const d=p.h.d[hourIdx(WM.step)]||0;const gv=p.h.g?.[hourIdx(WM.step)];html=`<div class="wxv"><span style="display:inline-block;transform:rotate(${d+180}deg);font-size:15px">↑</span><br>${Math.round(v)}${gv!=null?`<br><span class="wxg">⚡${Math.round(gv)}</span>`:''}</div>`}
   else if(WM.kind==='temp')html=`<div class="wxv">${Math.round(v)}°</div>`;else if(v>=.5)html=`<div class="wxv">${v<10?v.toFixed(1):Math.round(v)}</div>`;
-  if(html)L.marker([p.lat,p.lng],{icon:L.divIcon({className:'',html,iconSize:[40,30],iconAnchor:[20,15]}),interactive:false,keyboard:false}).addTo(WM.labels)});
+  if(html)L.marker([p.lat,p.lng],{icon:L.divIcon({className:'',html,iconSize:WM.kind==='wind'?[44,46]:[40,30],iconAnchor:WM.kind==='wind'?[22,23]:[20,15]}),interactive:false,keyboard:false}).addTo(WM.labels)});
  $('#wxTime').textContent=(WM.kind==='total'?'مجموع ٥ أيام من الحين':stepLbl(WM.step))+(WM.demo?' · تجريبي':'');$('#wxSlider').disabled=WM.kind==='total';
  const p=PAL[WM.kind];$('#wxLeg').style.background=`linear-gradient(90deg,${p.map(x=>`rgba(${x[1][0]|0},${x[1][1]|0},${x[1][2]|0},${Math.max(.25,x[1][3]/255)})`).join(',')})`;
- $('#wxLegT').innerHTML=`<span>${p[0][0]}</span><span>${esc(WKIND[WM.kind])} (${UNIT[WM.kind]})</span><span>${p[p.length-1][0]}+</span>`}
+ $('#wxLegT').innerHTML=`<span>${p[0][0]}</span><span>${esc(WKIND[WM.kind])} (${UNIT[WM.kind]})${WM.kind==='wind'?' · <b class="wxg" style="text-shadow:none">⚡ الهبات</b>':''}</span><span>${p[p.length-1][0]}+</span>`}
 function wxOpen(kind){WM.kind=kind||WM.kind;WM.on=true;$('#wxBar').classList.add('on');if(!WM.data||!WM.bounds||!WM.bounds.contains(map.getBounds()))wxGrid();else wxDraw();if(isMobile())$('#mapBox').scrollIntoView({behavior:'smooth'})}
 function wxClose(){WM.on=false;clearInterval(WM.timer);WM.timer=0;$('#wxPlay').textContent='▶';$('#wxBar').classList.remove('on');if(WM.img){map.removeLayer(WM.img);WM.img=null}map.removeLayer(WM.labels);if(S.view==='weather')vWeather()}
 $('#wxClose').onclick=wxClose;
