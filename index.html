@@ -293,7 +293,7 @@ let D;
 try{D=JSON.parse(localStorage.getItem(LS))}catch(_){D=null}
 if(!D||!Array.isArray(D.sites))D=JSON.parse(JSON.stringify(SEED));
 let canStore=true;
-function save(){try{localStorage.setItem(LS,JSON.stringify(D))}catch(_){if(canStore){canStore=false;toast('الحفظ في الجهاز غير متاح — صدّر نسخة احتياطية')}}}
+function save(){try{syncTrack()}catch(_){}try{localStorage.setItem(LS,JSON.stringify(D))}catch(_){if(canStore){canStore=false;toast('الحفظ في الجهاز غير متاح — صدّر نسخة احتياطية')}}}
 save();
 const siteById=id=>D.sites.find(s=>s.id===id);
 const tripById=id=>D.trips.find(t=>t.id===id);
@@ -313,7 +313,7 @@ async function fillThumbs(){for(const img of $('#panel').querySelectorAll('img[d
 const thumbs=ids=>ids&&ids.length?`<div class="thumbs">${ids.map(id=>`<img data-ph="${esc(id)}" src="#" alt="صورة" loading="lazy">`).join('')}</div>`:'';
 $('#panel').addEventListener('click',e=>{const im=e.target.closest('img[data-ph]');if(!im||!im.src||im.src.endsWith('#'))return;const v=$('#viewer');v.querySelector('img').src=im.src;v.classList.add('on')});
 $('#viewer').onclick=()=>$('#viewer').classList.remove('on');
-$('#photoFile').onchange=async e=>{const fs=[...e.target.files];e.target.value='';keep();S.form.photos=S.form.photos||[];for(const f of fs.slice(0,8)){try{const u=await compress(f);const id='ph-'+uid();await phPut(id,u);S.form.photos.push(id)}catch(_){toast('تعذّر قراءة صورة')}}render()};
+$('#photoFile').onchange=async e=>{const fs=[...e.target.files];e.target.value='';keep();S.form.photos=S.form.photos||[];for(const f of fs.slice(0,8)){try{const u=await compress(f);const id='ph-'+uid();await phPut(id,u);(D.myPh=D.myPh||[]).push(id);S.form.photos.push(id)}catch(_){toast('تعذّر قراءة صورة')}}render()};
 const photoPicker=()=>`<div class="f" style="display:grid;gap:6px"><span class="note">الصور (اختياري)</span><div class="pickPh">${(S.form.photos||[]).map(id=>`<img data-ph="${esc(id)}" src="#" alt="صورة">`).join('')}</div><button class="btn" data-act="addPhotos" style="justify-self:start">+ أضف صور</button></div>`;
 
 /* ================= weather (Open-Meteo) ================= */
@@ -642,7 +642,7 @@ function vSites(){head('دفتر البر','فياض الربيع، الطقس،
  <button class="btn pri" data-act="tab" data-id="add">+ أضف روضة أو تغطية</button>
  <button class="btn ghost" data-act="go" data-id="layers">طبقات إضافية: محطات المياه والبنزين</button>
  <button class="btn ghost" data-act="go" data-id="offline">حفظ الخرائط بدون إنترنت</button>
- <button class="btn ghost" data-act="go" data-id="backup">نسخة احتياطية ونقل البيانات</button>`;
+ <button class="btn ghost" data-act="go" data-id="backup">المزامنة بين الأجهزة والنسخ الاحتياطي</button>`;
  const qi=$('#q');qi.oninput=()=>{S.q=qi.value;const pos=qi.selectionStart;vSites();const n=$('#q');n.focus();n.setSelectionRange(pos,pos)};
  if(!WX.tried)loadWeather()}
 
@@ -756,8 +756,16 @@ function vReport(){const s=siteById(S.id);if(!s){back();return}const f=S.form;he
  <label class="f">رابط (اختياري)<input id="fLink" dir="ltr" value="${esc(f.link||'')}"></label>
  ${photoPicker()}
  <button class="btn pri" data-act="saveRep">احفظ التغطية</button>`}
-function vBackup(){head('النسخ الاحتياطي','بياناتك محفوظة في هذا الجهاز',true);
- P.innerHTML=`<div class="hero"><p style="margin:0">بياناتك (${D.sites.length} روضة، ${D.reports.length} تغطية، ${D.trips.length} رحلات) محفوظة في متصفح هذا الجهاز. صدّر نسخة احتياطية بين فترة وفترة، واستوردها على أي جهاز ثاني.</p></div>
+function vBackup(){head('المزامنة والنسخ الاحتياطي','نفس بياناتك على كل أجهزتك',true);
+ const on=!!syncTok();
+ P.innerHTML=`<div class="sec">المزامنة بين الأجهزة</div>${on?`<div class="hero" style="background:color-mix(in srgb,#2f8a3e 14%,var(--bg))"><p style="margin:0"><b>✓ المزامنة شغالة</b> — أي روضة أو تغطية أو رحلة تضيفها هنا توصل لأجهزتك الثانية تلقائياً.</p><p class="note" style="margin:0" id="syncSt">${esc(syncStatus())}</p></div>
+ <div class="acts"><button class="btn pri" data-act="syncNow">زامن الحين</button><button class="btn" data-act="syncOff">افصل هذا الجهاز</button></div>`:
+ `<div class="hero"><p style="margin:0">عشان تطلع رحلاتك وتغطياتك على كل أجهزتك، اربط التطبيق بحسابك في GitHub مرة وحدة في كل جهاز. البيانات تنحفظ في Gist <b>سري</b> في حسابك (مو في المستودع العام).</p>
+ <ol style="margin:6px 0 0;padding-inline-start:20px;line-height:1.9;font-size:14px"><li>افتح <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">صفحة إنشاء توكن في GitHub</a></li><li>سمّه «دفتر البر»، وخلّ المدة طويلة (سنة أو بدون انتهاء)</li><li>في <b>Account permissions</b> اختر <b>Gists → Read and write</b> (بس هذي)</li><li>اضغط Generate token وانسخه والصقه هنا</li></ol></div>
+ <label class="f"><span class="note">التوكن</span><input id="tokIn" type="password" placeholder="github_pat_…" autocomplete="off" dir="ltr"></label>
+ <button class="btn pri" data-act="syncOn">اربط وزامن</button>`}
+ <div class="sec" style="margin-top:8px">نسخة احتياطية يدوية</div>
+ <div class="hero"><p style="margin:0">بياناتك (${D.sites.length} روضة، ${D.reports.length} تغطية، ${D.trips.length} رحلات) محفوظة في متصفح هذا الجهاز. صدّر نسخة احتياطية بين فترة وفترة، واستوردها على أي جهاز ثاني.</p></div>
  <button class="btn pri" data-act="export">تصدير نسخة احتياطية</button><button class="btn" data-act="import">استيراد نسخة</button>
  <button class="btn" data-act="sitesGpx">تنزيل كل الفياض كنقاط GPX لقايا</button>`}
 
@@ -824,6 +832,9 @@ P.addEventListener('click',e=>{const b=e.target.closest('[data-act],[data-sa]');
  else if(a==='copyExp'){navigator.clipboard.writeText(S.exp.text).then(()=>toast('نُسخ'),()=>{const t=P.querySelector('textarea');t.select();toast('حدّد النص وانسخه')})}
  else if(a==='export'){(async()=>{const photos={};for(const r of D.reports)for(const id of r.photos||[]){const u=await phGet(id);if(u)photos[id]=u}dl('barr-backup-'+today()+'.json',JSON.stringify({...D,photos}),'application/json');toast('تم التصدير')})()}
  else if(a==='import')$('#importFile').click();
+ else if(a==='syncOn'){const t=($('#tokIn').value||'').trim();if(!t){toast('الصق التوكن أول');return}b.disabled=true;b.textContent='جاري الربط…';syncConnect(t).then(ok=>{b.disabled=false;b.textContent='اربط وزامن';if(ok)vBackup()})}
+ else if(a==='syncNow'){b.disabled=true;b.textContent='جاري المزامنة…';syncRun(true).then(()=>{b.disabled=false;b.textContent='زامن الحين';const s=$('#syncSt');if(s)s.textContent=syncStatus()})}
+ else if(a==='syncOff'){if(b.dataset.sure){try{localStorage.removeItem(SYK)}catch(_){}SY.gist=null;toast('تم فصل هذا الجهاز — بياناته باقية فيه');vBackup()}else{b.dataset.sure=1;b.textContent='متأكد؟ اضغط مرة ثانية'}}
  else if(a==='sitesGpx'){dl('fiyad.gpx',`<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="دفتر البر" xmlns="http://www.topografix.com/GPX/1/1">\n`+D.sites.map(s=>{const r=latest(s.id);return`<wpt lat="${s.lat}" lon="${s.lng}"><name>${xml(s.name)}</name><desc>${xml(r?(ST[r.status]||ST.none).t+' · '+r.date:'بدون تغطية')}</desc></wpt>`}).join('\n')+`\n</gpx>\n`,'application/gpx+xml')}
 });
 P.addEventListener('change',e=>{const el=e.target;const t=S.view==='trip'&&tripById(S.id);if(!t)return;
@@ -864,6 +875,53 @@ const b0=L.latLngBounds(D.sites.map(s=>[s.lat,s.lng]));if(b0.isValid())map.fitBo
 loadWeather();
 if('serviceWorker' in navigator&&location.protocol==='https:'&&!IN_FRAME)navigator.serviceWorker.register('sw.js').catch(()=>{});
 const netState=()=>{if(!navigator.onLine)toast('أنت بدون إنترنت — تشتغل بآخر بيانات وخرائط محفوظة')};window.addEventListener('offline',netState);window.addEventListener('online',()=>toast('رجع الإنترنت'));if(!navigator.onLine)setTimeout(netState,800);
+/* ---- sync between devices: secret GitHub Gist ---- */
+var SY={busy:false,timer:null,last:0,gist:null,err:''};
+var SYK='barr.sync',SYC=['sites','reports','trips','layers'],SYF='barr-sync.json';window.barrData=()=>D;
+function syncCfg(){try{return JSON.parse(localStorage.getItem(SYK))||{}}catch(_){return{}}}
+function syncSetCfg(c){try{localStorage.setItem(SYK,JSON.stringify(c))}catch(_){}}
+function syncTok(){return syncCfg().tok||''}
+function syncHash(x){const t=JSON.stringify(x);let h=0;for(let i=0;i<t.length;i++)h=(h*31+t.charCodeAt(i))|0;return h}
+function syncTrack(){if(!D)return;D.stamp=D.stamp||{};D.del=D.del||{};D.snap=D.snap||{};const now=Date.now(),seen={};
+ for(const key of SYC)for(const it of D[key]||[]){if(!it||!it.id)continue;const k=key+':'+it.id,hh=syncHash(it);seen[k]=1;const base=(D.feedHash&&D.feedHash[k]===hh)||syncSeed().has(k+'|'+hh);if(base){if(D.stamp[k]!==1){D.stamp[k]=1;D.snap[k]=hh}continue}if(D.snap[k]!==hh){D.snap[k]=hh;D.stamp[k]=now;delete D.del[k]}}
+ for(const k of Object.keys(D.snap))if(!seen[k]){delete D.snap[k];delete D.stamp[k];D.del[k]=now}
+ if(SY&&SY.ready&&!SY.applying&&syncTok()){clearTimeout(SY.timer);SY.timer=setTimeout(()=>syncRun(false),4000)}}
+var SYSEED=null;function syncSeed(){if(!SYSEED){SYSEED=new Set();for(const key of SYC)for(const it of SEED[key]||[])if(it&&it.id)SYSEED.add(key+':'+it.id+'|'+syncHash(it))}return SYSEED}
+function syncStatus(){const c=syncCfg();if(SY.err)return'آخر محاولة فشلت: '+SY.err;return c.at?'آخر مزامنة: '+new Date(c.at).toLocaleString('ar-SA-u-nu-latn',{dateStyle:'medium',timeStyle:'short'}):'لم تتم مزامنة بعد'}
+async function gh(path,opt={}){const r=await fetch('https://api.github.com'+path,{...opt,headers:{'Accept':'application/vnd.github+json','Authorization':'Bearer '+syncTok(),...(opt.body?{'Content-Type':'application/json'}:{})}});
+ if(r.status===401)throw new Error('التوكن غير صالح أو منتهي');if(r.status===403||r.status===404)throw new Error('التوكن ما عنده صلاحية Gists');if(!r.ok)throw new Error('GitHub '+r.status);return r.json()}
+async function syncFind(){const c=syncCfg();if(c.gist)return c.gist;
+ for(let pg=1;pg<=5;pg++){const l=await gh('/gists?per_page=100&page='+pg);const g=l.find(x=>x.files&&x.files[SYF]);if(g){syncSetCfg({...syncCfg(),gist:g.id});return g.id}if(l.length<100)break}
+ return null}
+async function syncPayload(){const out={v:1,stamp:D.stamp||{},del:D.del||{},photos:{}};for(const key of SYC)out[key]=D[key]||[];
+ for(const id of D.myPh||[]){const u=await phGet(id);if(u)out.photos[id]=u}return out}
+async function syncRead(id){const g=await gh('/gists/'+id);const f=g.files&&g.files[SYF];if(!f)return null;let txt=f.content;
+ if(f.truncated){const r=await fetch(f.raw_url);txt=await r.text()}try{return JSON.parse(txt)}catch(_){return null}}
+function syncMerge(R){if(!R)return 0;const now=Date.now();let ch=0;D.stamp=D.stamp||{};D.del=D.del||{};D.snap=D.snap||{};const rs=R.stamp||{},rd=R.del||{};
+ for(const key of SYC){const loc=new Map((D[key]||[]).map(x=>[x.id,x])),rem=new Map((R[key]||[]).filter(x=>x&&x.id).map(x=>[x.id,x]));const ids=new Set([...loc.keys(),...rem.keys(),...Object.keys(rd).filter(k=>k.startsWith(key+':')).map(k=>k.slice(key.length+1))]);
+  for(const id of ids){const k=key+':'+id,l=loc.get(id),r=rem.get(id),lt=l?(D.stamp[k]||0):-1,rt=r?(rs[k]||0):-1,dt=Math.max(D.del[k]||0,rd[k]||0);
+   if(dt&&dt>=lt&&dt>=rt){if(l){loc.delete(id);ch++}D.del[k]=dt;delete D.stamp[k];delete D.snap[k];continue}
+   if(r&&rt>lt){loc.set(id,r);D.stamp[k]=rt;D.snap[k]=syncHash(r);if(!l||syncHash(l)!==D.snap[k])ch++}}
+  D[key]=[...loc.values()]}
+ return ch}
+async function syncRun(manual){if(!syncTok()||SY.busy||!navigator.onLine)return;SY.busy=true;SY.err='';
+ try{let id=await syncFind();let R=id?await syncRead(id):null;
+  for(const [pid,u] of Object.entries((R&&R.photos)||{}))if(/^data:image\//.test(u)&&!(await phGet(pid))){await phPut(pid,u);(D.myPh=D.myPh||[]);if(!D.myPh.includes(pid))D.myPh.push(pid)}
+  SY.applying=true;const ch=syncMerge(R);save();SY.applying=false;
+  if(ch){drawSites();try{drawLayers()}catch(_){}render();toast(`وصلتك ${ch} تحديثات من أجهزتك الثانية`)}
+  const body=JSON.stringify(await syncPayload());
+  if(!R||syncHash(R)!==syncHash(JSON.parse(body))){const files={[SYF]:{content:body}};
+   if(id)await gh('/gists/'+id,{method:'PATCH',body:JSON.stringify({files})});
+   else{const g=await gh('/gists',{method:'POST',body:JSON.stringify({description:'دفتر البر — مزامنة الأجهزة (لا تحذفه)',public:false,files})});syncSetCfg({...syncCfg(),gist:g.id})}}
+  syncSetCfg({...syncCfg(),at:Date.now()});if(manual)toast('تمت المزامنة ✓')}
+ catch(e){SY.err=e.message||'خطأ';SY.applying=false;if(manual)toast('ما تمت المزامنة: '+SY.err)}
+ finally{SY.busy=false}}
+async function syncConnect(t){const old=syncCfg();syncSetCfg({tok:t});SY.err='';
+ try{await gh('/gists?per_page=1')}catch(e){syncSetCfg(old);toast(e.message);return false}
+ await syncRun(true);return!SY.err}
+SY.ready=true;window.barrSync=syncRun;
+if(syncTok()){setTimeout(()=>syncRun(false),1500);window.addEventListener('online',()=>syncRun(false));
+ document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&Date.now()-(syncCfg().at||0)>60000)syncRun(false)})}
 /* ---- feed: data.json next to the app (GitHub Pages) ---- */
 (async()=>{if(IN_FRAME||!/^https?:$/.test(location.protocol))return;try{const r=await fetch('data.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();
  D.feedHash=D.feedHash||{};let n=0;const hsh=x=>{const t=JSON.stringify(x);let h=0;for(let i=0;i<t.length;i++)h=(h*31+t.charCodeAt(i))|0;return h};
