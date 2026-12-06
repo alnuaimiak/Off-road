@@ -183,6 +183,9 @@ a{color:var(--blue)}
       <button data-base="sat">قمر صناعي فقط</button>
       <button data-base="topo">تضاريس</button>
       <button data-base="osm">شوارع</button>
+      <div style="border-top:1px solid var(--line);margin:2px 0;padding-top:4px;font-size:12px;opacity:.7;padding-inline-start:10px">طبقات الدروب</div>
+      <button data-ov="tracks">🟧 الدروب والجوادّ البرية</button>
+      <button data-ov="gps">🟪 مسارات GPS (آثار المستخدمين)</button>
       <button id="offMenu">حفظ الخرائط بدون إنترنت…</button>
       <button id="lyMenu" style="border-top:1px solid var(--line);border-radius:0 0 10px 10px">طبقات إضافية (مياه، بنزين)…</button>
     </div>
@@ -463,7 +466,7 @@ $('#mapFilter').addEventListener('click',e=>{const b=e.target.closest('[data-f]'
 $('#bLayers').onclick=e=>{e.stopPropagation();$('#layers').classList.toggle('on')};
 $('#offMenu').onclick=e=>{e.stopPropagation();$('#layers').classList.remove('on');go('offline')};
 $('#lyMenu').onclick=e=>{e.stopPropagation();$('#layers').classList.remove('on');go('layers')};
-$('#layers').onclick=e=>{const b=e.target.closest('[data-base]');if(b){setBase(b.dataset.base);$('#layers').classList.remove('on')}};
+$('#layers').onclick=e=>{const o=e.target.closest('[data-ov]');if(o){setOv(o.dataset.ov,!OV.on[o.dataset.ov]);return}const b=e.target.closest('[data-base]');if(b){setBase(b.dataset.base);$('#layers').classList.remove('on')}};
 document.addEventListener('click',e=>{if(!e.target.closest('#layers,#bLayers'))$('#layers').classList.remove('on')});
 $('#bFull').onclick=()=>{$('#app').classList.toggle('full');setTimeout(()=>map.invalidateSize(),60)};
 function locate(cb){if(!navigator.geolocation){toast('تحديد الموقع غير متاح');return}toast('جاري تحديد موقعك…');
@@ -870,7 +873,34 @@ $('#importFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{c
  D.sites=merge(D.sites,j.sites||[]);D.reports=merge(D.reports,j.reports||[]);D.trips=merge(D.trips,j.trips||[]);if(j.layers)D.layers=merge(D.layers||[],j.layers);if(j.photos)for(const [id,u] of Object.entries(j.photos))if(/^data:image\//.test(u))await phPut(id,u);save();drawSites();render();toast('تم الاستيراد')}catch(_){toast('الملف غير صالح')}e.target.value=''};
 
 /* ================= boot ================= */
+/* ---- desert tracks overlays ---- */
+var OV={on:{},cells:{},busy:false,hinted:false};try{OV.on=JSON.parse(localStorage.getItem('barr.ov'))||{}}catch(_){}
+OV.gps=L.tileLayer('https://gps.tile.openstreetmap.org/lines/{z}/{x}/{y}.png',{maxNativeZoom:20,maxZoom:19,opacity:.95,zIndex:380,attribution:'GPS traces © <a href="https://www.openstreetmap.org/copyright" target="_blank">OSM</a>'});
+OV.rend=L.canvas?L.canvas({padding:.3}):undefined;OV.grp=L.layerGroup();
+const OVC=0.5,OVZ=10;
+function trkStyle(t){const g=t.tracktype||'',s=t.surface||'';const firm=/grade1|grade2/.test(g)||/compacted|gravel/.test(s),sand=/sand/.test(s)||/grade4|grade5/.test(g);
+ return{renderer:OV.rend,color:t.highway==='track'?(firm?'#ffb300':sand?'#ff5a1f':'#ff8c1a'):'#ffd54f',weight:firm?3.2:2.6,opacity:.95,dashArray:sand?'6 5':null}}
+function trkInfo(t){const g={grade1:'درب ممهد صلب',grade2:'درب صلب غالباً',grade3:'درب مختلط',grade4:'درب ترابي/رملي',grade5:'درب رملي ناعم'}[t.tracktype]||'درب ترابي';
+ const s={sand:'رمل',dirt:'تراب',gravel:'حصى',compacted:'مدكوك',ground:'أرض طبيعية',unpaved:'غير مسفلت'}[t.surface]||'';return(t.name?esc(t.name)+' — ':'')+g+(s?' · '+s:'')}
+async function ovCell(k){if(OV.cells[k])return OV.cells[k];const [i,j]=k.split(',').map(Number),s=i*OVC,w=j*OVC,n=s+OVC,e=w+OVC,bb=`${s},${w},${n},${e}`;
+ const q=`[out:json][timeout:25];(way["highway"="track"](${bb});way["highway"~"^(unclassified|road)$"]["surface"~"unpaved|sand|dirt|gravel|ground|compacted"](${bb}););out geom;`;
+ for(const host of['https://overpass-api.de/api/interpreter','https://overpass.kumi.systems/api/interpreter']){try{const r=await fetch(host+'?data='+encodeURIComponent(q));if(!r.ok)continue;const j=await r.json();
+  return OV.cells[k]=(j.elements||[]).filter(x=>x.geometry).map(x=>({t:x.tags||{},g:x.geometry.map(p=>[p.lat,p.lon])}))}catch(_){}}
+ return null}
+async function ovTracks(){if(!OV.on.tracks)return;if(map.getZoom()<OVZ){OV.grp.clearLayers();if(!OV.hinted){OV.hinted=true;toast('قرّب الخريطة شوي عشان تطلع الدروب البرية')}return}
+ if(OV.busy){OV.again=true;return}OV.busy=true;const b=map.getBounds(),ks=[];
+ for(let i=Math.floor(b.getSouth()/OVC);i<=Math.floor(b.getNorth()/OVC);i++)for(let j=Math.floor(b.getWest()/OVC);j<=Math.floor(b.getEast()/OVC);j++)ks.push(i+','+j);
+ let fail=0;OV.grp.clearLayers();for(const k of ks.slice(0,9)){const ws=await ovCell(k);if(!ws){fail++;continue}if(!OV.on.tracks)break;
+  for(const w of ws)L.polyline(w.g,trkStyle(w.t)).bindTooltip(trkInfo(w.t),{sticky:true,className:'lbl'}).addTo(OV.grp)}
+ OV.busy=false;if(fail&&!navigator.onLine)toast('الدروب: تظهر بدون إنترنت بس للمناطق اللي فتحتها قبل');else if(fail)toast('ما قدرت أجيب الدروب لبعض المناطق — جرّب بعد شوي');
+ if(OV.again){OV.again=false;ovTracks()}}
+function setOv(k,on){OV.on[k]=!!on;try{localStorage.setItem('barr.ov',JSON.stringify(OV.on))}catch(_){}
+ document.querySelectorAll('#layers [data-ov]').forEach(x=>x.setAttribute('aria-pressed',!!OV.on[x.dataset.ov]));
+ if(k==='gps'){if(on)OV.gps.addTo(map);else map.removeLayer(OV.gps)}
+ if(k==='tracks'){if(on){OV.grp.addTo(map);ovTracks();if(map.getZoom()>=OVZ)toast('الدروب: البرتقالي الفاتح صلب، الغامق والمتقطع رملي — المصدر OpenStreetMap')}else{OV.grp.clearLayers();map.removeLayer(OV.grp)}}}
+map.on('moveend',()=>{if(OV.on.tracks){clearTimeout(OV.t);OV.t=setTimeout(ovTracks,500)}});
 setBase(base);drawSites();drawLayers();render();
+setOv('tracks',OV.on.tracks);setOv('gps',OV.on.gps);
 const b0=L.latLngBounds(D.sites.map(s=>[s.lat,s.lng]));if(b0.isValid())map.fitBounds(b0,{padding:[30,30]});
 loadWeather();
 if('serviceWorker' in navigator&&location.protocol==='https:'&&!IN_FRAME)navigator.serviceWorker.register('sw.js').catch(()=>{});
