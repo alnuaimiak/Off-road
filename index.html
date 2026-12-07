@@ -184,6 +184,7 @@ a{color:var(--blue)}
       <button data-base="topo">تضاريس</button>
       <button data-base="osm">شوارع</button>
       <div style="border-top:1px solid var(--line);margin:2px 0;padding-top:4px;font-size:12px;opacity:.7;padding-inline-start:10px">خريطة الصحراء</div>
+      <button data-ov="tracks">🟧 الدروب والردميات</button>
       <button data-ov="fayd">🟩 الفياض والرياض والقيعان</button>
       <button data-ov="wadi">🟦 الشعبان والأودية</button>
       <button data-ov="names">🏷️ أسماء الأماكن والقمم</button>
@@ -877,11 +878,13 @@ $('#importFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{c
 /* ================= boot ================= */
 /* ---- desert map (from the user's OsmAnd desert map, split into cells under desert/) ---- */
 var OV={on:{},cache:{},idx:null};try{OV.on=JSON.parse(localStorage.getItem('barr.ov'))||{}}catch(_){}
-const DSC=0.5,DSQ=1e4,DSK={fayd:['F','Q','W'],wadi:['R'],names:['L','V','P'],water:['B','G','H']};
-function dsIdx(){return OV.idx||(OV.idx=fetch('desert/index.json').then(r=>r.json()).then(a=>new Set(a)).catch(()=>{OV.idx=null;return new Set()}))}
-function dsDec(d){if(!d)return null;const o={};for(const k in d){o[k]=d[k].map(it=>{if(it.length===3)return{n:it[0],x:it[1]/DSQ,y:it[2]/DSQ};const e=it[1],c=new Float64Array(e.length);let x=0,y=0,a=1e9,b=-1e9,s=1e9,t=-1e9;
-  for(let i=0;i<e.length;i+=2){x+=e[i];y+=e[i+1];const X=x/DSQ,Y=y/DSQ;c[i]=X;c[i+1]=Y;if(X<a)a=X;if(X>b)b=X;if(Y<s)s=Y;if(Y>t)t=Y}return{n:it[0],c,bb:[a,s,b,t]}})}return o}
-function dsCell(k){return OV.cache[k]||(OV.cache[k]=fetch('desert/'+k+'.json').then(r=>r.ok?r.json():null).then(dsDec).catch(()=>{delete OV.cache[k];return null}))}
+const DSC=0.5,DSQ=1e4,DSK={tracks:['T'],fayd:['F','Q','W'],wadi:['R'],names:['L','V','P'],water:['B','G','H']};
+OV.idxs={};function dsIdx(src='desert'){return OV.idxs[src]||(OV.idxs[src]=fetch(src+'/index.json').then(r=>r.json()).then(a=>new Set(a)).catch(()=>{delete OV.idxs[src];return new Set()}))}
+function dsDec(d){if(!d)return null;const o={};for(const k in d){o[k]=d[k].map(it=>{if(k!=='T'&&it.length===3)return{n:it[0],x:it[1]/DSQ,y:it[2]/DSQ};const cl=k==='T'?it[1]:0,e=k==='T'?it[2]:it[1],c=new Float64Array(e.length);let x=0,y=0,a=1e9,b=-1e9,s=1e9,t=-1e9;
+  for(let i=0;i<e.length;i+=2){x+=e[i];y+=e[i+1];const X=x/DSQ,Y=y/DSQ;c[i]=X;c[i+1]=Y;if(X<a)a=X;if(X>b)b=X;if(Y<s)s=Y;if(Y>t)t=Y}return{n:it[0],cl,c,bb:[a,s,b,t]}})}return o}
+function dsCell(k,src='desert'){const ck=src+'/'+k;return OV.cache[ck]||(OV.cache[ck]=fetch(ck+'.json').then(r=>r.ok?r.json():null).then(dsDec).catch(()=>{delete OV.cache[ck];return null}))}
+async function dsCells(keys){const out=[],srcs=[];if(Object.keys(DSK).some(g=>g!=='tracks'&&OV.on[g]))srcs.push('desert');if(OV.on.tracks)srcs.push('tracks');
+ for(const src of srcs){const idx=await dsIdx(src);for(const k of keys)if(idx.has(k))out.push(dsCell(k,src))}return(await Promise.all(out)).filter(Boolean)}
 const dsW=z=>256*Math.pow(2,z),dsX=(lon,W)=>(lon+180)/360*W,dsY=(lat,W)=>{const s=Math.sin(lat*Math.PI/180);return(.5-Math.log((1+s)/(1-s))/(4*Math.PI))*W};
 const dsLon=(x,W)=>x/W*360-180,dsLat=(y,W)=>Math.atan(Math.sinh(Math.PI*(1-2*y/W)))*180/Math.PI;
 function dsOn(c){for(const g in DSK)if(OV.on[g]&&DSK[g].includes(c))return true;return false}
@@ -889,15 +892,21 @@ const DSST={F:['rgba(102,187,106,.30)','rgba(46,125,50,.95)'],Q:['rgba(214,178,1
 OV.Layer=L.GridLayer&&L.GridLayer.extend({createTile(cd,done){const tile=document.createElement('canvas'),r=Math.min(2,window.devicePixelRatio||1);tile.width=tile.height=256*r;
  dsDraw(tile,cd,r).then(()=>done(null,tile),e=>done(e,tile));return tile}});
 async function dsDraw(tile,cd,r){const z=cd.z,W=dsW(z),ox=cd.x*256,oy=cd.y*256,M=48;
- const w=dsLon(ox-M,W),e=dsLon(ox+256+M,W),n=dsLat(oy-M,W),s=dsLat(oy+256+M,W);const idx=await dsIdx(),ks=[];
- for(let i=Math.floor(s/DSC);i<=Math.floor(n/DSC);i++)for(let j=Math.floor(w/DSC);j<=Math.floor(e/DSC);j++){const k=i+'_'+j;if(idx.has(k))ks.push(k)}
- if(!ks.length)return;const cells=(await Promise.all(ks.map(dsCell))).filter(Boolean);const g=tile.getContext('2d');g.scale(r,r);
+ const w=dsLon(ox-M,W),e=dsLon(ox+256+M,W),n=dsLat(oy-M,W),s=dsLat(oy+256+M,W),ks=[];
+ for(let i=Math.floor(s/DSC);i<=Math.floor(n/DSC);i++)for(let j=Math.floor(w/DSC);j<=Math.floor(e/DSC);j++)ks.push(i+'_'+j);
+ const cells=await dsCells(ks);if(!cells.length)return;const g=tile.getContext('2d');g.scale(r,r);
  const P=(x,y)=>[dsX(x,W)-ox,dsY(y,W)-oy],vis=bb=>!(bb[2]<w||bb[0]>e||bb[3]<s||bb[1]>n);const labels=[];
  const path=c=>{g.beginPath();for(let i=0;i<c.length;i+=2){const [px,py]=P(c[i],c[i+1]);i?g.lineTo(px,py):g.moveTo(px,py)}};
  for(const k of['W','Q','F'])if(dsOn(k))for(const C of cells)for(const f of C[k]||[]){if(!vis(f.bb))continue;path(f.c);g.fillStyle=DSST[k][0];g.fill();g.strokeStyle=DSST[k][1];g.lineWidth=z>=12?1.8:1.2;g.stroke();
   if(f.n&&z>=10){const [px,py]=P((f.bb[0]+f.bb[2])/2,(f.bb[1]+f.bb[3])/2);labels.push([f.n,px,py,k==='F'?'#e8f5e9':'#fff3e0',k==='F'?'#1b5e20':'#5d4037',13,9])}}
  if(dsOn('R')){g.strokeStyle='rgba(79,195,247,.9)';g.lineWidth=z<11?1:z<13?1.6:2.2;g.lineJoin='round';
   for(const C of cells)for(const f of C.R||[]){if(!vis(f.bb))continue;path(f.c);g.stroke();if(f.n&&z>=11){const m=(f.c.length/4|0)*2,[px,py]=P(f.c[m],f.c[m+1]);labels.push([f.n,px,py,'#e1f5fe','#01579b',12,5])}}}
+ if(dsOn('T')){const lw=z<11?1.4:z<13?2.2:3;g.lineJoin=g.lineCap='round';
+  for(const pass of[0,1])for(const C of cells)for(const f of C.T||[]){if(!vis(f.bb))continue;path(f.c);
+   if(!pass){g.setLineDash([]);g.strokeStyle='rgba(0,0,0,.55)';g.lineWidth=lw+2;g.stroke()}
+   else{g.setLineDash(f.cl===3?[7,5]:[]);g.strokeStyle=f.cl===1?'#ffd54f':f.cl===3?'#ff5722':'#ff9800';g.lineWidth=lw;g.stroke();
+    if(f.n&&z>=12){const m=(f.c.length/4|0)*2,[px,py]=P(f.c[m],f.c[m+1]);labels.push([f.n,px,py,'#fff3e0','#bf360c',12,6])}}}
+  g.setLineDash([])}
  const pts=[['V',10,'#fff',4,13,8],['P',11,'#a1887f',0,12,6],['L',12,'#fff',2.2,12,3],['B',11,'#29b6f6',0,12,7],['G',11,'#ff7043',0,12,7],['H',12,'#ffca28',0,12,4]];
  for(const [k,mz,col,rad,fs,pr] of pts){if(!dsOn(k)||z<mz-1)continue;for(const C of cells)for(const f of C[k]||[]){if(f.x<w||f.x>e||f.y<s||f.y>n)continue;const [px,py]=P(f.x,f.y);
   if(k==='P'){g.fillStyle='#8d6e63';g.beginPath();g.moveTo(px,py-6);g.lineTo(px-5,py+3);g.lineTo(px+5,py+3);g.closePath();g.fill();g.strokeStyle='#fff';g.lineWidth=1;g.stroke()}
@@ -911,10 +920,11 @@ OV.layer=OV.Layer?new OV.Layer({minZoom:8,maxZoom:19,zIndex:360,attribution:'خ�
 function setOv(k,on){OV.on[k]=!!on;try{localStorage.setItem('barr.ov',JSON.stringify(OV.on))}catch(_){}
  document.querySelectorAll('#layers [data-ov]').forEach(x=>x.setAttribute('aria-pressed',!!OV.on[x.dataset.ov]));if(!OV.layer)return;
  const any=Object.values(OV.on).some(Boolean);if(any){if(!map.hasLayer(OV.layer))OV.layer.addTo(map);else OV.layer.redraw();if(on&&map.getZoom()<8)toast('قرّب الخريطة عشان تطلع خريطة الصحراء')}else map.removeLayer(OV.layer)}
-const DSN={F:'فيضة / روضة',Q:'قاع',W:'مسطح ماء',R:'شعيب / وادي',L:'موقع',V:'قرية / هجرة',P:'قمة / جبل',B:'بئر ماء',G:'محطة وقود',H:'موقع أثري'};
+const DSN={T1:'ردمية / درب صلب',T2:'درب ترابي',T3:'درب رملي / وعر',F:'فيضة / روضة',Q:'قاع',W:'مسطح ماء',R:'شعيب / وادي',L:'موقع',V:'قرية / هجرة',P:'قمة / جبل',B:'بئر ماء',G:'محطة وقود',H:'موقع أثري'};
 async function dsTap(ll){if(!Object.values(OV.on).some(Boolean)||map.getZoom()<9)return false;const z=map.getZoom(),W=dsW(z),cx=dsX(ll.lng,W),cy=dsY(ll.lat,W);
- const k=Math.floor(ll.lat/DSC)+'_'+Math.floor(ll.lng/DSC);if(!(await dsIdx()).has(k))return false;const C=await dsCell(k);if(!C)return false;let best=null,bd=16;
+ const k=Math.floor(ll.lat/DSC)+'_'+Math.floor(ll.lng/DSC),CS=await dsCells([k]);if(!CS.length)return false;const C={};for(const x of CS)for(const t in x)C[t]=(C[t]||[]).concat(x[t]);let best=null,bd=16;
  for(const t of['B','G','H','P','V','L'])if(dsOn(t))for(const f of C[t]||[]){const d=Math.hypot(dsX(f.x,W)-cx,dsY(f.y,W)-cy);if(d<bd&&f.n){bd=d;best={t,n:f.n,lat:f.y,lng:f.x}}}
+ if(!best&&dsOn('T'))for(const f of C.T||[]){if(ll.lng<f.bb[0]-.01||ll.lng>f.bb[2]+.01||ll.lat<f.bb[1]-.01||ll.lat>f.bb[3]+.01)continue;for(let i=0;i<f.c.length;i+=2){const d=Math.hypot(dsX(f.c[i],W)-cx,dsY(f.c[i+1],W)-cy);if(d<10&&d<bd){bd=d;best={t:'T'+f.cl,n:f.n||({1:'ردمية / درب صلب',2:'درب ترابي',3:'درب رملي'})[f.cl],lat:ll.lat,lng:ll.lng}}}}
  if(!best&&dsOn('R'))for(const f of C.R||[]){if(!f.n)continue;for(let i=0;i<f.c.length;i+=2){const d=Math.hypot(dsX(f.c[i],W)-cx,dsY(f.c[i+1],W)-cy);if(d<10&&d<bd){bd=d;best={t:'R',n:f.n,lat:ll.lat,lng:ll.lng}}}}
  if(!best)for(const t of['F','Q','W'])if(dsOn(t))for(const f of C[t]||[]){if(!f.n||ll.lng<f.bb[0]||ll.lng>f.bb[2]||ll.lat<f.bb[1]||ll.lat>f.bb[3])continue;let ins=false;const c=f.c;
   for(let i=0,j=c.length-2;i<c.length;j=i,i+=2)if((c[i+1]>ll.lat)!==(c[j+1]>ll.lat)&&ll.lng<(c[j]-c[i])*(ll.lat-c[i+1])/(c[j+1]-c[i+1])+c[i])ins=!ins;
