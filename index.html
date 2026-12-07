@@ -3,9 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#1f3d2a">
+<meta name="theme-color" content="#24201b">
+<link rel="icon" href="icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<title>دفتر البر</title>
+<title>دروب النعيمي</title>
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -33,8 +34,8 @@
 .leaflet-tooltip{position:absolute;padding:4px 8px;background:#fff;border-radius:6px;white-space:nowrap;pointer-events:none;user-select:none}
 .leaflet-tooltip-top{margin-top:-6px}
 :root{color-scheme:light dark;--ff:"IBM Plex Sans Arabic",system-ui,sans-serif;
---bg:light-dark(#f6f1e8,#14110e);--card:light-dark(#fff,#1f1a15);--ink:light-dark(#1f1a14,#f1e9dc);--mute:light-dark(#76685a,#a99b8c);
---line:light-dark(#e6dccd,#352c23);--green:#2f7d3b;--green2:light-dark(#e5f2e3,#1d2f20);--route:#c2410c;--blue:#1f6fb2;--warn:light-dark(#a3420f,#ffb07a);--nav:light-dark(#1f3d2a,#101a13)}
+--bg:light-dark(#f8efe1,#17140f);--card:light-dark(#fffaf2,#231e18);--ink:light-dark(#24201b,#f3e6d2);--mute:light-dark(#7a6a56,#b3a38d);
+--line:light-dark(#ecdcc2,#3a3127);--green:light-dark(#9a5f1c,#e19f4c);--green2:light-dark(#f6e4c6,#3a2c19);--gold:#e19f4c;--cream:#f3dcc0;--route:#c2410c;--blue:#1f6fb2;--warn:light-dark(#a3420f,#ffb07a);--nav:#24201b}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%}
 body{background:var(--bg);color:var(--ink);font:16px/1.5 var(--ff);overflow:hidden}
@@ -48,15 +49,17 @@ h1,h2,h3{margin:0;line-height:1.15}
 nav{grid-row:2;grid-column:1;display:grid;grid-template-columns:repeat(4,1fr);background:var(--nav);padding-bottom:env(safe-area-inset-bottom)}
 nav button{border:0;background:none;color:#cfe3d2;display:grid;justify-items:center;gap:2px;padding:8px 2px 9px;font-size:12.5px;font-weight:600;cursor:pointer;min-height:58px}
 nav button svg{width:24px;height:24px}
-nav button[aria-current=true]{color:#fff;background:rgba(255,255,255,.08);box-shadow:inset 0 3px 0 #9fd6a5}
+nav button[aria-current=true]{color:#fff;background:rgba(255,255,255,.08);box-shadow:inset 0 3px 0 #e19f4c}
 #head{padding:14px 16px 10px;display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--line)}
 #head h1{font:600 24px "Reem Kufi",var(--ff);color:var(--green)}
+#logo{width:46px;height:46px;flex:none;display:none}#logo.on{display:block}
 #head .sub{color:var(--mute);font-size:13px}
 #back{display:none;border:0;background:var(--card);border:1px solid var(--line);border-radius:12px;width:44px;height:44px;cursor:pointer;font-size:20px}
 #back.on{display:block}
 #panel>*{flex:none}#panel{flex:1;overflow:auto;padding:14px 14px 90px;display:flex;flex-direction:column;gap:12px}
 .btn{border:1px solid var(--line);background:var(--card);border-radius:12px;padding:10px 14px;min-height:46px;font-weight:600;font-size:15px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;text-decoration:none;color:var(--ink)}
-.btn.pri{background:var(--green);border-color:var(--green);color:#fff}
+.btn.pri{background:#24201b;border-color:#24201b;color:var(--cream)}
+@media (prefers-color-scheme:dark){.btn.pri{background:var(--gold);border-color:var(--gold);color:#24201b}}
 .btn.org{background:var(--route);border-color:var(--route);color:#fff}
 .btn.ghost{background:none}
 .btn.sm{min-height:38px;padding:6px 10px;font-size:14px;border-radius:10px}
@@ -165,7 +168,7 @@ button.listHead .chev{font-size:18px;opacity:.7}
 <body>
 <div id="app">
   <section id="side">
-    <div id="head"><button id="back" aria-label="رجوع">→</button><div style="flex:1"><h1 id="title">دفتر البر</h1><div class="sub" id="subtitle">فياض الربيع، الطقس، ورحلاتك</div></div></div>
+    <div id="head"><button id="back" aria-label="رجوع">→</button><img id="logo" src="logo-112.png" alt="شعار دروب النعيمي"><div style="flex:1"><h1 id="title">دروب النعيمي</h1><div class="sub" id="subtitle">فياض الربيع، الطقس، ورحلاتك</div></div></div>
     <div id="panel"></div>
   </section>
   <div id="mapBox">
@@ -555,7 +558,7 @@ function addStop(st){const t=tripById(S.id);if(!t)return;const l=t.stops[t.stops
 
 /* ================= views ================= */
 const P=$('#panel');
-function head(title,sub,showBack){$('#title').textContent=title;$('#subtitle').textContent=sub||'';$('#back').classList.toggle('on',!!showBack)}
+function head(title,sub,showBack){$('#title').textContent=title;const lg=$('#logo');if(lg)lg.classList.toggle('on',!showBack&&title==='دروب النعيمي');$('#subtitle').textContent=sub||'';$('#back').classList.toggle('on',!!showBack)}
 function render(){setTimeout(fillThumbs,0);const v=S.view;
  if(v==='sites')vSites();else if(v==='site')vSite();else if(v==='weather')vWeather();else if(v==='trips')vTrips();else if(v==='trip')vTrip();else if(v==='add')vAdd();else if(v==='report')vReport();else if(v==='pickSite')vPickSite();else if(v==='backup')vBackup();else if(v==='spring')vSpring();else if(v==='layers')vLayers();else if(v==='offline')vOffline();else if(v==='export')vExport()}
 function vSpring(){head('وضع الربيع','صور أقمار صناعية حسب التاريخ',true);
@@ -639,7 +642,7 @@ function vExport(){const e=S.exp||{name:'',text:''};head('انسخ الملف',e
 function siteCard(s){const st=stOf(s.id),r=latest(s.id);return`<button class="card" data-act="open" data-id="${esc(s.id)}">
  <span class="t"><span class="dot" style="background:${ST[st].c}"></span>${esc(s.name)}</span>
  <span class="m"><span class="tag" style="background:${ST[st].c}">${esc(ST[st].t)}</span>${r?`<span>${esc(agoTxt(ago(r.date)))}</span>`:''}${s.approx?'<span class="tag" style="background:#b7791f">موقع تقريبي</span>':''}${s.permit?'<span>تحتاج تصريح</span>':''}${rainBadge(s)}</span><span class="m" style="font-size:12.5px">حول: ${esc(citiesOf(s).join('، '))}</span></button>`}
-function vSites(){head('دفتر البر','فياض الربيع، الطقس، ورحلاتك');
+function vSites(){head('دروب النعيمي','فياض الربيع، الطقس، ورحلاتك');
  const q=nrm(S.q);let list=D.sites.filter(s=>(!q||nrm(s.name).includes(q)||nrm(s.region).includes(q))&&passF(s));
  list.sort((a,b)=>{const ra=latest(a.id),rb=latest(b.id);return(rb?rb.date:'')>(ra?ra.date:'')?1:(rb?rb.date:'')<(ra?ra.date:'')?-1:a.name.localeCompare(b.name,'ar')});
  const counts={};D.sites.forEach(s=>{const k=stOf(s.id);counts[k]=(counts[k]||0)+1});
@@ -772,7 +775,7 @@ function vBackup(){head('المزامنة والنسخ الاحتياطي','نف
  P.innerHTML=`<div class="sec">المزامنة بين الأجهزة</div>${on?`<div class="hero" style="background:color-mix(in srgb,#2f8a3e 14%,var(--bg))"><p style="margin:0"><b>✓ المزامنة شغالة</b> — أي روضة أو تغطية أو رحلة تضيفها هنا توصل لأجهزتك الثانية تلقائياً.</p><p class="note" style="margin:0" id="syncSt">${esc(syncStatus())}</p></div>
  <div class="acts"><button class="btn pri" data-act="syncNow">زامن الحين</button><button class="btn" data-act="syncOff">افصل هذا الجهاز</button></div>`:
  `<div class="hero"><p style="margin:0">عشان تطلع رحلاتك وتغطياتك على كل أجهزتك، اربط التطبيق بحسابك في GitHub مرة وحدة في كل جهاز. البيانات تنحفظ في Gist <b>سري</b> في حسابك (مو في المستودع العام).</p>
- <ol style="margin:6px 0 0;padding-inline-start:20px;line-height:1.9;font-size:14px"><li>افتح <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">صفحة إنشاء توكن في GitHub</a></li><li>سمّه «دفتر البر»، وخلّ المدة طويلة (سنة أو بدون انتهاء)</li><li>في <b>Account permissions</b> اختر <b>Gists → Read and write</b> (بس هذي)</li><li>اضغط Generate token وانسخه والصقه هنا</li></ol></div>
+ <ol style="margin:6px 0 0;padding-inline-start:20px;line-height:1.9;font-size:14px"><li>افتح <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">صفحة إنشاء توكن في GitHub</a></li><li>سمّه «دروب النعيمي»، وخلّ المدة طويلة (سنة أو بدون انتهاء)</li><li>في <b>Account permissions</b> اختر <b>Gists → Read and write</b> (بس هذي)</li><li>اضغط Generate token وانسخه والصقه هنا</li></ol></div>
  <label class="f"><span class="note">التوكن</span><input id="tokIn" type="password" placeholder="github_pat_…" autocomplete="off" dir="ltr"></label>
  <button class="btn pri" data-act="syncOn">اربط وزامن</button>`}
  <div class="sec" style="margin-top:8px">نسخة احتياطية يدوية</div>
@@ -784,7 +787,7 @@ function vBackup(){head('المزامنة والنسخ الاحتياطي','نف
 function dl(name,text,type){if(IN_FRAME){S.exp={name,text};go('export');return}const b=new Blob([text],{type});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500)}
 const xml=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 function tripGpx(t){const p=plan(t);const pts=[];t.stops.forEach((s,i)=>{if(i>0){const lg=p.rows[i].leg;if(lg.geo)lg.geo.forEach(g=>pts.push({lat:g[0],lng:g[1]}));else(s.path||[]).forEach(q=>pts.push(q))}pts.push(s)});
- return`<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="دفتر البر" xmlns="http://www.topografix.com/GPX/1/1">\n<metadata><name>${xml(t.name)}</name></metadata>\n`+
+ return`<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="دروب النعيمي" xmlns="http://www.topografix.com/GPX/1/1">\n<metadata><name>${xml(t.name)}</name></metadata>\n`+
  t.stops.map((s,i)=>`<wpt lat="${s.lat}" lon="${s.lng}"><name>${xml((i+1)+' '+s.name)}</name><desc>${xml((ROLES[s.role]||'')+' · اليوم '+p.rows[i].day+' · '+fmt(p.rows[i].arr))}</desc></wpt>`).join('\n')+
  `\n<trk><name>${xml(t.name)}</name><trkseg>\n`+pts.map(q=>`<trkpt lat="${q.lat}" lon="${q.lng}"/>`).join('\n')+`\n</trkseg></trk>\n</gpx>\n`}
 const safeName=s=>String(s).replace(/[\\/:*?"<>|]/g,'').trim()||'route';
@@ -847,7 +850,7 @@ P.addEventListener('click',e=>{const b=e.target.closest('[data-act],[data-sa]');
  else if(a==='syncOn'){const t=($('#tokIn').value||'').trim();if(!t){toast('الصق التوكن أول');return}b.disabled=true;b.textContent='جاري الربط…';syncConnect(t).then(ok=>{b.disabled=false;b.textContent='اربط وزامن';if(ok)vBackup()})}
  else if(a==='syncNow'){b.disabled=true;b.textContent='جاري المزامنة…';syncRun(true).then(()=>{b.disabled=false;b.textContent='زامن الحين';const s=$('#syncSt');if(s)s.textContent=syncStatus()})}
  else if(a==='syncOff'){if(b.dataset.sure){try{localStorage.removeItem(SYK)}catch(_){}SY.gist=null;toast('تم فصل هذا الجهاز — بياناته باقية فيه');vBackup()}else{b.dataset.sure=1;b.textContent='متأكد؟ اضغط مرة ثانية'}}
- else if(a==='sitesGpx'){dl('fiyad.gpx',`<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="دفتر البر" xmlns="http://www.topografix.com/GPX/1/1">\n`+D.sites.map(s=>{const r=latest(s.id);return`<wpt lat="${s.lat}" lon="${s.lng}"><name>${xml(s.name)}</name><desc>${xml(r?(ST[r.status]||ST.none).t+' · '+r.date:'بدون تغطية')}</desc></wpt>`}).join('\n')+`\n</gpx>\n`,'application/gpx+xml')}
+ else if(a==='sitesGpx'){dl('fiyad.gpx',`<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="دروب النعيمي" xmlns="http://www.topografix.com/GPX/1/1">\n`+D.sites.map(s=>{const r=latest(s.id);return`<wpt lat="${s.lat}" lon="${s.lng}"><name>${xml(s.name)}</name><desc>${xml(r?(ST[r.status]||ST.none).t+' · '+r.date:'بدون تغطية')}</desc></wpt>`}).join('\n')+`\n</gpx>\n`,'application/gpx+xml')}
 });
 P.addEventListener('change',e=>{const el=e.target;const t=S.view==='trip'&&tripById(S.id);if(!t)return;
  if(el.dataset.tf){t[el.dataset.tf]=el.value;save();if(el.dataset.tf!=='name')vTrip();else head(t.name,'',true)}
@@ -1014,7 +1017,7 @@ async function syncRun(manual){if(!syncTok()||SY.busy||!navigator.onLine)return;
   const body=JSON.stringify(await syncPayload());
   if(!R||syncHash(R)!==syncHash(JSON.parse(body))){const files={[SYF]:{content:body}};
    if(id)await gh('/gists/'+id,{method:'PATCH',body:JSON.stringify({files})});
-   else{const g=await gh('/gists',{method:'POST',body:JSON.stringify({description:'دفتر البر — مزامنة الأجهزة (لا تحذفه)',public:false,files})});syncSetCfg({...syncCfg(),gist:g.id})}}
+   else{const g=await gh('/gists',{method:'POST',body:JSON.stringify({description:'دروب النعيمي — مزامنة الأجهزة (لا تحذفه)',public:false,files})});syncSetCfg({...syncCfg(),gist:g.id})}}
   syncSetCfg({...syncCfg(),at:Date.now()});if(manual)toast('تمت المزامنة ✓')}
  catch(e){SY.err=e.message||'خطأ';SY.applying=false;if(manual)toast('ما تمت المزامنة: '+SY.err)}
  finally{SY.busy=false}}
