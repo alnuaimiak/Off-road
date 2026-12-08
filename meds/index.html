@@ -1,0 +1,769 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f6e66">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="أدويتي">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<title>متابعة الأدوية والتعافي</title>
+<meta name="claude:search" content="تطبيق عربي لمتابعة مواعيد الأدوية بعد عملية جراحية وتسجيل الجرعات. يعرض الجرعة القادمة مع عد تنازلي وجدول اليوم وسجلاً يومياً وأسبوعياً مع تصدير. منبه أدوية ومفكرة علاج تحفظ البيانات على الجهاز.">
+<style>
+:root{--bg:#f4f6f5;--card:#fff;--ink:#1c2826;--muted:#5d6b68;--line:#dfe5e3;--pri:#0f6e66;--pri-soft:#e3f2ef;
+--ok:#1f7a3d;--ok-soft:#e5f4ea;--warn:#9a5b00;--warn-soft:#fff3dc;--bad:#b42318;--bad-soft:#fdeceb;--info:#2b5ea7;--info-soft:#e8f0fb;--r:14px}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,"SF Arabic","Segoe UI","Noto Sans Arabic",Tahoma,sans-serif;font-size:16px;line-height:1.55}
+button,input,select,textarea{font:inherit;color:inherit}
+header{position:sticky;top:0;z-index:5;background:var(--pri);color:#fff;padding:calc(env(safe-area-inset-top) + 10px) 16px 10px;display:flex;align-items:center;gap:10px}
+header h1{font-size:17px;margin:0;flex:1}
+header .clock{font-size:13px;opacity:.9}
+.em-btn{background:#fff;color:var(--bad);border:0;border-radius:999px;padding:5px 11px;font-weight:700;font-size:13px}
+main{padding:14px 14px 96px;max-width:720px;margin:0 auto}
+nav.tabs{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid var(--line);display:flex;padding-bottom:env(safe-area-inset-bottom);z-index:5}
+nav.tabs button{flex:1;border:0;background:none;padding:9px 2px 10px;font-size:13px;color:var(--muted)}
+nav.tabs button .i{display:block;font-size:19px;line-height:1.2}
+nav.tabs button.on{color:var(--pri);font-weight:700}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px;margin-bottom:12px}
+.card h2{font-size:16px;margin:0 0 8px}
+.card h3{font-size:15px;margin:10px 0 6px}
+.muted{color:var(--muted)}.small{font-size:13px}
+.hero{background:var(--pri);color:#fff;border:0}
+.hero .big{font-size:22px;font-weight:800;margin:2px 0}
+.hero .cd{font-size:30px;font-weight:800;letter-spacing:.5px}
+.hero .muted{color:#d5ece8}
+.hero.late{background:var(--bad)}
+.hero .chip{background:rgba(255,255,255,.18);color:#fff;border-color:transparent}
+.badges{display:flex;flex-wrap:wrap;gap:5px;margin-top:5px}
+.chip{display:inline-flex;align-items:center;gap:3px;font-size:12px;padding:2px 8px;border-radius:999px;border:1px solid var(--line);background:#f7f9f8;white-space:nowrap}
+.chip.ok{background:var(--ok-soft);color:var(--ok);border-color:#bfe3cb}
+.chip.warn{background:var(--warn-soft);color:var(--warn);border-color:#f3d79c}
+.chip.bad{background:var(--bad-soft);color:var(--bad);border-color:#f4c2bd}
+.chip.info{background:var(--info-soft);color:var(--info);border-color:#c5d7f2}
+.chip.pri{background:var(--pri-soft);color:var(--pri);border-color:#bfe0da}
+.btn{border:1px solid var(--line);background:#fff;border-radius:10px;padding:8px 12px;font-size:14px;cursor:pointer;min-height:40px}
+.btn.p{background:var(--pri);color:#fff;border-color:var(--pri);font-weight:700}
+.btn.d{color:var(--bad);border-color:#f0c4bf}
+.btn.w{color:var(--warn);border-color:#f0d49a}
+.btn:disabled{opacity:.45}
+.btn.block{width:100%}
+.btns{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.group{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+.group:first-of-type{border-top:0;margin-top:0;padding-top:0}
+.ghead{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.ghead b{font-size:17px}
+.row{border:1px solid var(--line);border-inline-start:5px solid var(--line);border-radius:12px;padding:10px;margin-top:8px;background:#fff}
+.row.st-taken{border-inline-start-color:var(--ok)}
+.row.st-late{border-inline-start-color:var(--bad);background:#fffafa}
+.row.st-needs-review{border-inline-start-color:var(--warn);background:#fffdf7}
+.row.st-missed,.row.st-skipped{border-inline-start-color:#8a8f8e}
+.row.st-upcoming{border-inline-start-color:var(--pri)}
+.row.st-covered{border-inline-start-color:var(--ok);opacity:.8}
+.row.st-unconfirmed{border-inline-start-color:var(--info)}
+.stline{font-size:14px;margin-top:4px}
+.alert{border-radius:10px;padding:9px 11px;font-size:14px;margin-top:8px}
+.alert.warn{background:var(--warn-soft);color:#6d4100}
+.alert.bad{background:var(--bad-soft);color:#7d1810}
+.alert.info{background:var(--info-soft);color:#1d4178}
+.bar{height:12px;background:#e6ecea;border-radius:99px;overflow:hidden;display:flex}
+.bar i{display:block;height:100%}
+.legend{display:flex;flex-wrap:wrap;gap:10px;font-size:13px;margin-top:6px}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:14px}
+.kv dt{color:var(--muted)}.kv dd{margin:0;font-weight:600}
+label.f{display:block;font-size:14px;margin:10px 0 4px;color:var(--muted)}
+input[type=text],input[type=date],input[type=datetime-local],input[type=time],input[type=number],select,textarea{width:100%;border:1px solid var(--line);border-radius:10px;padding:9px 10px;background:#fff;min-height:42px}
+textarea{min-height:70px}
+.seg{display:flex;background:#e8eeec;border-radius:10px;padding:3px;gap:3px}
+.seg button{flex:1;border:0;background:none;padding:7px;border-radius:8px;font-size:14px}
+.seg button.on{background:#fff;font-weight:700;box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.sheet{position:fixed;inset:0;background:rgba(10,20,18,.45);z-index:20;display:flex;align-items:flex-end;justify-content:center}
+.sheet.hidden{display:none}
+.sheet-card{background:#fff;width:100%;max-width:720px;max-height:92vh;overflow:auto;border-radius:18px 18px 0 0;padding:16px 16px calc(20px + env(safe-area-inset-bottom))}
+.sheet-card h2{margin:0 0 6px;font-size:18px}
+.x{float:left;border:0;background:#eef2f1;border-radius:99px;width:34px;height:34px;font-size:18px}
+table.t{width:100%;border-collapse:collapse;font-size:13px}
+table.t th,table.t td{border-bottom:1px solid var(--line);padding:6px 4px;text-align:right;vertical-align:top}
+table.t th{color:var(--muted);font-weight:600}
+.medcard{cursor:pointer}
+.medcard .top{display:flex;justify-content:space-between;gap:8px}
+.ltr{direction:ltr;unicode-bidi:isolate;display:inline-block}
+.storage-warn{background:var(--bad);color:#fff;padding:8px 14px;font-size:14px}
+ul.tight{margin:6px 0;padding-inline-start:20px}ul.tight li{margin:3px 0}
+.pill-day{display:flex;align-items:center;gap:8px;justify-content:space-between;margin-bottom:10px}
+.scale{display:flex;gap:4px;flex-wrap:wrap}.scale button{width:38px;height:38px;border-radius:9px;border:1px solid var(--line);background:#fff}
+.scale button.on{background:var(--pri);color:#fff;border-color:var(--pri)}
+</style>
+</head>
+<body>
+<div id="storageWarn"></div>
+<header>
+  <h1 id="title">متابعة الأدوية</h1>
+  <span class="clock" id="clock"></span>
+  <button class="em-btn" data-act="nav" data-v="safety" aria-label="الطوارئ والسلامة">⚠ طوارئ</button>
+</header>
+<main id="app"></main>
+<nav class="tabs" id="tabs">
+  <button data-act="nav" data-v="home"><span class="i">⌂</span>الرئيسية</button>
+  <button data-act="nav" data-v="meds"><span class="i">💊</span>الأدوية</button>
+  <button data-act="nav" data-v="log"><span class="i">☰</span>السجل</button>
+  <button data-act="nav" data-v="settings"><span class="i">⚙</span>الإعدادات</button>
+</nav>
+<div id="sheet" class="sheet hidden"><div class="sheet-card" id="sheetCard"></div></div>
+<input type="file" id="importFile" accept="application/json,.json" hidden>
+
+<!-- ===================== CORE (منطق قابل للاختبار، بلا DOM) ===================== -->
+<script id="core">
+const OFF = 180 * 60e3, HOUR = 3600e3, DAY = 86400e3; // Asia/Riyadh = UTC+3 بلا توقيت صيفي
+const pad = n => String(n).padStart(2, '0');
+function lp(ms){const d=new Date(ms+OFF);return{y:d.getUTCFullYear(),m:d.getUTCMonth()+1,d:d.getUTCDate(),h:d.getUTCHours(),mi:d.getUTCMinutes(),s:d.getUTCSeconds(),wd:d.getUTCDay()}}
+function dayKey(ms){const p=lp(ms);return p.y+'-'+pad(p.m)+'-'+pad(p.d)}
+function hmOf(ms){const p=lp(ms);return pad(p.h)+':'+pad(p.mi)}
+function atLocal(dk,t){const[y,m,d]=dk.split('-').map(Number);const[h,mi]=(t||'00:00').split(':').map(Number);return Date.UTC(y,m-1,d,h,mi)-OFF}
+function parseLocalInput(v){if(!v)return null;const[dk,t]=v.split('T');if(!dk||!t)return null;return atLocal(dk,t.slice(0,5))}
+function toLocalInput(ms){return dayKey(ms)+'T'+hmOf(ms)}
+function addDays(dk,n){return dayKey(atLocal(dk,'12:00')+n*DAY)}
+function diffDays(a,b){return Math.round((atLocal(a,'12:00')-atLocal(b,'12:00'))/DAY)}
+function toISO(ms){const p=lp(ms);return dayKey(ms)+'T'+pad(p.h)+':'+pad(p.mi)+':'+pad(p.s)+'+03:00'}
+const fromISO = s => s ? Date.parse(s) : null;
+const MONTHS=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+const WD=['الأحد','الإثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
+function fmtTime(ms){const p=lp(ms);let h=p.h%12;if(h===0)h=12;return h+':'+pad(p.mi)+' '+(p.h<12?'ص':'م')}
+function fmtHM(t){return fmtTime(atLocal('2026-01-01',t))}
+function fmtDay(dk){const p=lp(atLocal(dk,'12:00'));return WD[p.wd]+' '+p.d+' '+MONTHS[p.m-1]+' '+p.y}
+function fmtShort(dk){const p=lp(atLocal(dk,'12:00'));return p.d+' '+MONTHS[p.m-1]}
+function fmtDT(ms){return fmtShort(dayKey(ms))+'، '+fmtTime(ms)}
+function fmtDur(min){min=Math.round(Math.abs(min));const h=Math.floor(min/60),m=min%60;if(h&&m)return h+' س '+m+' د';if(h)return h+' س';return m+' د'}
+
+const MED_SEED = [
+ {id:'FEV',brand:'Fevadol 500 mg',ingredient:'Paracetamol',strength:'500 mg',dose:'حبة واحدة 500 mg',route:'بالفم',purpose:'تسكين الألم',
+  mode:'daily',dosesPerDay:3,times:['08:00','14:00','20:00'],durationDays:14,food:'after',foodNote:'بعد الأكل',priority:'standard',reviewRequired:false,
+  notes:'',safety:['لا تجمعه مع مستحضرات أخرى تحتوي باراسيتامول دون مراجعة إجمالي الجرعة مع الصيدلي.']},
+ {id:'ZIN',brand:'Zinnat 500 mg',ingredient:'Cefuroxime axetil',strength:'500 mg',dose:'حبة واحدة 500 mg',route:'بالفم',purpose:'مضاد حيوي',
+  mode:'interval',intervalHours:12,times:['08:00','20:00'],durationDays:7,food:'after',foodNote:'بعد الأكل',priority:'high-followup',reviewRequired:false,
+  notes:'الالتزام بالكورس المعتمد.',safety:['يؤخذ بعد الطعام والتزم بالكورس المعتمد.','لا تعوّض الجرعات المنسية تلقائياً؛ اسأل الصيدلي/الطبيب.']},
+ {id:'CLE',brand:'Clexane 40 mg',ingredient:'Enoxaparin',strength:'40 mg',dose:'إبرة 40 mg',route:'تحت الجلد',purpose:'الوقاية من الجلطات',
+  mode:'interval',intervalHours:24,times:['22:00'],durationDays:14,food:'any',foodNote:'لا علاقة بالأكل',priority:'high-followup',reviewRequired:false,
+  notes:'',safety:['لا تدلّك موضع الحقن.','لا توقفه ولا تضاعفه من تلقاء نفسك.','راقب علامات النزيف (انظر صفحة الطوارئ).']},
+ {id:'TRA',brand:'Tramal 50 mg',ingredient:'Tramadol',strength:'50 mg',dose:'كبسولة واحدة 50 mg',route:'بالفم',purpose:'تسكين الألم القوي',
+  mode:'interval',intervalHours:6,times:['00:00','06:00','12:00','18:00'],durationDays:7,food:'after',foodNote:'بعد الأكل أو وجبة خفيفة',priority:'standard',reviewRequired:false,
+  notes:'منتظم حسب الوصفة؛ اسأل الطبيب هل يمكن أن يكون عند اللزوم.',
+  safety:['قد يسبب النعاس والدوخة والإمساك والغثيان وتثبيط التنفس.','تجنب الكحول والمهدئات دون مراجعة الطبيب، ولا قيادة أثناء التأثر به.','راجع الصيدلي بشأن الجمع مع Ondans وأي أدوية سيروتونينية.']},
+ {id:'DIV',brand:'Divido Combo 75/20 mg',ingredient:'Diclofenac sodium + Omeprazole',strength:'75/20 mg',dose:'كبسولة واحدة',route:'بالفم',purpose:'تسكين ومضاد التهاب مع حماية المعدة',
+  mode:'interval',intervalHours:12,times:['08:00','20:00'],durationDays:7,food:'after',foodNote:'بعد الأكل حسب الوصفة',priority:'standard',reviewRequired:true,
+  notes:'يحتاج مراجعة التداخل مع Clexane قبل الجرعة التالية.',
+  safety:['مع Clexane: خطر نزيف أعلى؛ يلزم تأكيد الجراح أو الصيدلي قبل الجرعة التالية.','حماية المعدة (Omeprazole) لا تلغي خطر النزيف، والفصل بين الوقتين لا يلغي التداخل.']},
+ {id:'OND',brand:'Ondans 4 mg',ingredient:'Ondansetron',strength:'4 mg',dose:'حبة واحدة 4 mg',route:'بالفم',purpose:'مضاد الغثيان',
+  mode:'daily',dosesPerDay:1,times:['07:30'],durationDays:21,food:'before',foodOffsetMinutes:30,foodNote:'قبل الإفطار بـ30 دقيقة (توقيت تنظيمي مقترح، لا يشترط الصيام)',priority:'standard',reviewRequired:false,
+  notes:'التقرير يقول «أي وقت»؛ العبوة أقراص. منتظم حسب الوصفة؛ اسأل الطبيب عن PRN والمدة.',
+  safety:['راجع الصيدلي بشأن الجمع مع Tramal.']}
+];
+
+function newMed(seed){return Object.assign({confirmState:'pending',active:true,courseStart:null,confirmedEnd:null,scheduleFrom:null,priorDoses:0,
+  reviewConfirmedAt:null,review:null,prn:null,intervalHours:null,dosesPerDay:null,foodOffsetMinutes:null},JSON.parse(JSON.stringify(seed)))}
+
+function buildInitialState(now){
+  const iso=toISO(now);
+  const mk=(o)=>Object.assign({scheduledAt:null,takenAt:null,takenDay:null,source:'home',countsTowardCourse:true,notes:'',createdAt:iso,updatedAt:iso,history:[{at:iso,change:'إنشاء عند التهيئة'}]},o);
+  const morning='ذكر المستخدم صباح 8 ديسمبر تناول المضاد والمسكنات وحبوب الغثيان دون تحديد الساعة أو اسم كل مسكن. أكّد هل أُخذ هذا الدواء ومتى.';
+  return {
+    version:1, planActive:false, activatedAt:null, createdAt:iso,
+    patient:{name:'',age:null,hospital:'',surgery:'تثبيت مفتوح للكتف الأيمن (Open Shoulder Stabilization)',surgeryDate:'2026-12-07',
+      followUp:{date:'2026-12-14',time:'',confirmed:false}},
+    care:[{id:'SLING',title:'حمالة الكتف OPPO 3087 XL',note:'مدرجة في الوصفة لمدة 8 أيام حسب التوجيهات. لا تُزال تلقائياً عند انتهاء المدة؛ القرار للجراح.'}],
+    settings:{meals:{breakfast:'08:00',lunch:'14:00',dinner:'20:00'},sleep:'23:00',notify:false},
+    meds:MED_SEED.map(newMed),
+    logs:[
+      mk({id:'x:CLE:init',medicationId:'CLE',takenAt:'2026-12-07T22:00:00+03:00',status:'taken',notes:'أكّد المستخدم أخذ الإبرة يوم 7 ديسمبر الساعة 10:00 م.'}),
+      mk({id:'x:OND:init',medicationId:'OND',takenDay:'2026-12-08',status:'taken',notes:'أفاد المستخدم بتناوله صباح 8 ديسمبر (الساعة غير محددة). لا تتكرر جرعة اليوم.'}),
+      mk({id:'x:ZIN:init',medicationId:'ZIN',takenDay:'2026-12-08',status:'unconfirmed',notes:morning}),
+      mk({id:'x:FEV:init',medicationId:'FEV',takenDay:'2026-12-08',status:'unconfirmed',notes:morning}),
+      mk({id:'x:TRA:init',medicationId:'TRA',takenDay:'2026-12-08',status:'unconfirmed',notes:morning}),
+      mk({id:'x:DIV:init',medicationId:'DIV',takenDay:'2026-12-08',status:'unconfirmed',notes:morning})
+    ],
+    symptoms:[], audit:[]
+  };
+}
+
+const medById=(S,id)=>S.meds.find(m=>m.id===id);
+function perDay(m){return m.mode==='interval'?Math.round(24/m.intervalHours):(m.dosesPerDay||m.times.length)}
+function isScheduled(m){return m.mode!=='prn'&&m.active&&m.confirmState==='confirmed'}
+function logDay(l){return l.takenAt?dayKey(fromISO(l.takenAt)):(l.takenDay||(l.scheduledAt?dayKey(fromISO(l.scheduledAt)):null))}
+function estEnd(m){return m.courseStart?addDays(m.courseStart,m.durationDays-1):null}
+function occId(medId,dk,t){return 'occ:'+medId+':'+dk+'T'+t}
+function parseOccId(id){const m=/^occ:([^:]+):(\d{4}-\d\d-\d\d)T(\d\d:\d\d)$/.exec(id);return m?{medId:m[1],dk:m[2],t:m[3]}:null}
+
+// فحص الفاصل: آخر جرعة فعلية + الفاصل الموصوف مقابل الموعد المخطط. لا يعيد الجدولة.
+function intervalConflict(S,m,ms,excludeId){
+  if(m.mode!=='interval')return null;
+  const dk=dayKey(ms), prevDk=addDays(dk,-1);
+  const logs=S.logs.filter(l=>l.medicationId===m.id&&l.id!==excludeId);
+  if(logs.some(l=>l.status==='unconfirmed'&&logDay(l)>=prevDk&&logDay(l)<=dk))return{type:'pending'};
+  let last=null;
+  for(const l of logs){if(l.status==='taken'&&l.takenAt){const t=fromISO(l.takenAt);if(t<ms&&(last===null||t>last))last=t}}
+  const unknown=logs.find(l=>l.status==='taken'&&!l.takenAt&&logDay(l)<=dk&&logDay(l)>=prevDk&&(last===null||logDay(l)>=dayKey(last)));
+  if(unknown)return{type:'unknown',day:logDay(unknown)};
+  if(last!==null&&ms-last<m.intervalHours*HOUR-60e3)return{type:'short',last,earliest:last+m.intervalHours*HOUR};
+  return null;
+}
+
+function occurrencesForDay(S,dk,now){
+  if(!S.planActive)return[];
+  const out=[];
+  for(const m of S.meds){
+    if(!isScheduled(m))continue;
+    if(m.courseStart&&dk<m.courseStart)continue;
+    if(m.confirmedEnd&&dk>m.confirmedEnd)continue;
+    const from=fromISO(m.scheduleFrom), ee=estEnd(m);
+    for(const t of [...m.times].sort()){
+      const ms=atLocal(dk,t);
+      if(from!==null&&ms<from)continue;
+      const id=occId(m.id,dk,t);
+      const log=S.logs.find(l=>l.id===id)||null;
+      let status;
+      if(log)status=log.status;
+      else if(m.mode==='daily'&&m.times.length===1&&S.logs.some(l=>l.medicationId===m.id&&l.status==='taken'&&logDay(l)===dk))status='covered';
+      else if(m.reviewRequired&&!m.reviewConfirmedAt)status='needs-review';
+      else status=now<ms?'upcoming':'late';
+      const open=!log||log.status!=='taken';
+      out.push({id,med:m,dk,t,ms,log,status,afterEstEnd:!!(ee&&!m.confirmedEnd&&dk>ee),conflict:open&&status!=='covered'?intervalConflict(S,m,ms,id):null});
+    }
+  }
+  return out.sort((a,b)=>a.ms-b.ms||a.med.id.localeCompare(b.med.id));
+}
+function findOcc(S,id,now){const p=parseOccId(id);if(!p)return null;return occurrencesForDay(S,p.dk,now).find(o=>o.id===id)||null}
+
+function nextOccForMed(S,m,now){
+  for(let i=0;i<3;i++){const dk=addDays(dayKey(now),i);
+    const o=occurrencesForDay(S,dk,now).find(o=>o.med.id===m.id&&['upcoming','needs-review'].includes(o.status)&&o.ms>=now);if(o)return o}
+  return null;
+}
+function lastTaken(S,medId){
+  let best=null;
+  for(const l of S.logs){if(l.medicationId!==medId||l.status!=='taken')continue;
+    const key=l.takenAt?fromISO(l.takenAt):atLocal(logDay(l),'00:00');
+    if(!best||key>best.key)best={log:l,key,known:!!l.takenAt}}
+  return best;
+}
+
+// تحذيرات قبل تسجيل جرعة مأخوذة (التسجيل توثيق لما حدث، والتحذير لا يغيّر الوصفة)
+function takenWarnings(S,medId,takenMs,excludeId,now){
+  const m=medById(S,medId),w=[];
+  const taken=S.logs.filter(l=>l.medicationId===medId&&l.status==='taken'&&l.takenAt&&l.id!==excludeId).map(l=>fromISO(l.takenAt));
+  if(takenMs>now+5*60e3)w.push({type:'future',text:'الوقت المُدخل في المستقبل. سجّل الجرعة بعد أخذها فعلاً.'});
+  const gapH=m.mode==='interval'?m.intervalHours:(m.mode==='prn'&&m.prn?m.prn.minIntervalH:null);
+  if(gapH){
+    const prev=taken.filter(t=>t<=takenMs).sort((a,b)=>b-a)[0];
+    const next=taken.filter(t=>t>takenMs).sort((a,b)=>a-b)[0];
+    if(prev!==undefined&&takenMs-prev<gapH*HOUR-60e3)w.push({type:'gap',text:'الفاصل عن الجرعة السابقة ('+fmtDT(prev)+') هو '+fmtDur((takenMs-prev)/60e3)+' فقط، أقل من '+gapH+' ساعات الموصوفة.'});
+    if(next!==undefined&&next-takenMs<gapH*HOUR-60e3)w.push({type:'gap',text:'الفاصل عن جرعة مسجلة لاحقاً ('+fmtDT(next)+') أقل من '+gapH+' ساعات.'});
+    if(m.mode==='interval'){
+      const dk=dayKey(takenMs);
+      const slots=[...occurrencesForDay(S,dk,now),...occurrencesForDay(S,addDays(dk,1),now)]
+        .filter(o=>o.med.id===medId&&o.id!==excludeId&&o.ms>takenMs&&(!o.log||o.log.status!=='taken')&&o.ms-takenMs<gapH*HOUR-60e3);
+      if(slots.length)w.push({type:'nextSlot',text:'الموعد المخطط التالي ('+fmtDT(slots[0].ms)+') سيكون بعد أقل من '+gapH+' ساعات من هذه الجرعة. سيظهر عليه تنبيه تعارض؛ لا تضغط الفاصل وتحقق مع الطبيب/الصيدلي.'});
+    }
+  }
+  if(m.mode==='daily'){
+    const dk=dayKey(takenMs);
+    const cnt=S.logs.filter(l=>l.medicationId===medId&&l.status==='taken'&&l.id!==excludeId&&logDay(l)===dk).length;
+    if(cnt>=perDay(m))w.push({type:'count',text:'مسجّل بالفعل '+cnt+' جرعة في هذا اليوم، وهو العدد اليومي الموصوف.'});
+  }
+  if(m.mode==='prn'&&m.prn){
+    const dk=dayKey(takenMs);
+    const cnt=S.logs.filter(l=>l.medicationId===medId&&l.status==='taken'&&l.id!==excludeId&&logDay(l)===dk).length;
+    if(cnt>=m.prn.maxPerDay)w.push({type:'max',text:'بلغت الجرعات المسجلة اليوم الحد الأقصى المعتمد ('+m.prn.maxPerDay+').'});
+  }
+  if(m.reviewRequired&&!m.reviewConfirmedAt)w.push({type:'review',text:'هذا الدواء بانتظار تأكيد الطبيب/الصيدلي بسبب خطر النزيف مع Clexane. سجّل فقط ما حدث فعلاً.'});
+  if(excludeId&&excludeId.startsWith('occ:')){const p=parseOccId(excludeId);const sched=atLocal(p.dk,p.t);
+    if(takenMs<sched-60*60e3)w.push({type:'early',text:'هذا أبكر من الموعد المخطط ('+fmtTime(sched)+') بـ'+fmtDur((sched-takenMs)/60e3)+'.'})}
+  return w;
+}
+
+function pushHist(l,now,change){l.history=l.history||[];l.history.push({at:toISO(now),change});l.updatedAt=toISO(now)}
+
+// تسجيل جرعة: معرف فريد لكل موعد يمنع التكرار
+function commitTaken(S,{medId,id,takenMs,note,source},now){
+  let l=id?S.logs.find(x=>x.id===id):null;
+  if(l&&l.status==='taken'&&id.startsWith('occ:'))return{dup:true,log:l};
+  if(!l){
+    const p=id?parseOccId(id):null;
+    l={id:id||('x:'+medId+':'+takenMs+':'+Math.random().toString(36).slice(2,7)),medicationId:medId,scheduledAt:p?toISO(atLocal(p.dk,p.t)):null,
+      takenAt:null,takenDay:null,status:'pending',source:source||'home',countsTowardCourse:true,notes:'',createdAt:toISO(now),updatedAt:toISO(now),history:[]};
+    S.logs.push(l);
+  }
+  const before=l.status+(l.takenAt?' @'+l.takenAt:'');
+  l.status='taken';
+  if(takenMs===null){l.takenAt=null}else{l.takenAt=toISO(takenMs);l.takenDay=null}
+  if(note)l.notes=(l.notes?l.notes+' | ':'')+note;
+  pushHist(l,now,'من ['+before+'] إلى [taken'+(l.takenAt?' @'+l.takenAt:' (الوقت غير معروف)')+']');
+  return{dup:false,log:l};
+}
+function commitStatus(S,{medId,id,status,note},now){
+  let l=S.logs.find(x=>x.id===id);
+  if(!l){const p=parseOccId(id);
+    l={id,medicationId:medId,scheduledAt:p?toISO(atLocal(p.dk,p.t)):null,takenAt:null,takenDay:p?p.dk:null,status:'pending',source:'home',countsTowardCourse:true,notes:'',createdAt:toISO(now),updatedAt:toISO(now),history:[]};
+    S.logs.push(l)}
+  const before=l.status;l.status=status;if(status!=='taken'){l.takenAt=null}
+  if(note)l.notes=(l.notes?l.notes+' | ':'')+note;
+  pushHist(l,now,'من ['+before+'] إلى ['+status+']');return l;
+}
+
+function courseStats(S,m,now){
+  const today=dayKey(now);
+  const taken=S.logs.filter(l=>l.medicationId===m.id&&l.status==='taken'&&l.countsTowardCourse!==false&&(!m.courseStart||(logDay(l)&&logDay(l)>=m.courseStart)));
+  const total=m.mode==='prn'?null:perDay(m)*m.durationDays;
+  const recorded=new Set(taken.map(l=>l.id)).size+(Number(m.priorDoses)||0);
+  const remainingDoses=total===null?null:Math.max(0,total-recorded);
+  const usedDays=new Set(taken.map(logDay).filter(Boolean)).size;
+  let dayNum=null,displayDay=null,remainingDays=null,phase='unknown';const ee=estEnd(m);
+  if(m.courseStart){dayNum=diffDays(today,m.courseStart)+1;
+    if(dayNum<1){phase='before';remainingDays=m.durationDays}
+    else if(dayNum>m.durationDays){phase='after';remainingDays=0;displayDay=m.durationDays}
+    else{phase='during';displayDay=dayNum;remainingDays=m.durationDays-dayNum+1}}
+  let fullDays=0;
+  if(S.planActive&&m.mode!=='prn'){
+    let start=m.courseStart||(m.scheduleFrom?dayKey(fromISO(m.scheduleFrom)):null);
+    if(start){for(let i=0,dk=start;dk<=today&&i<120;i++,dk=addDays(dk,1)){
+      const o=occurrencesForDay(S,dk,now).filter(o=>o.med.id===m.id);
+      if(o.length&&o.every(x=>x.status==='taken'||x.status==='covered'))fullDays++}}
+  }
+  return{total,recorded,remainingDoses,usedDays,dayNum,displayDay,remainingDays,phase,estEnd:ee,confirmedEnd:m.confirmedEnd,fullDays,takenCount:taken.length};
+}
+
+function convertToPRN(m,{confirmedBy,maxPerDay,minIntervalH,instructions},now){
+  if(!confirmedBy||!String(confirmedBy).trim())return{ok:false,error:'يلزم ذكر الطبيب الذي اعتمد التحويل.'};
+  if(!(Number(maxPerDay)>0))return{ok:false,error:'يلزم إدخال الحد الأقصى اليومي المعتمد.'};
+  if(!(Number(minIntervalH)>0))return{ok:false,error:'يلزم إدخال أقل فاصل معتمد بالساعات.'};
+  if(!instructions||!String(instructions).trim())return{ok:false,error:'يلزم إدخال تعليمات الاستخدام المعتمدة.'};
+  m.mode='prn';m.prn={confirmedBy:String(confirmedBy).trim(),maxPerDay:Number(maxPerDay),minIntervalH:Number(minIntervalH),instructions:String(instructions).trim(),confirmedAt:toISO(now)};
+  return{ok:true};
+}
+
+const STATUS_AR={taken:'أُخذت',missed:'لم تؤخذ',skipped:'لم تؤخذ (بتوجيه)',pending:'معلقة',unconfirmed:'بانتظار التأكيد',late:'متأخرة',upcoming:'قادمة','needs-review':'يحتاج تأكيد',covered:'سُجّلت جرعة اليوم مسبقاً'};
+function csvEscape(v){v=v==null?'':String(v);return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}
+function exportCSV(S){
+  const rows=[['المعرف','الدواء','المادة الفعالة','الموعد المخطط','وقت التناول الفعلي','اليوم','الفارق بالدقائق','الحالة','المصدر','محتسبة ضمن الكورس','ملاحظات','آخر تعديل']];
+  const logs=[...S.logs].sort((a,b)=>(logDay(a)||'').localeCompare(logDay(b)||'')||(a.takenAt||a.scheduledAt||'').localeCompare(b.takenAt||b.scheduledAt||''));
+  for(const l of logs){const m=medById(S,l.medicationId)||{};
+    const diff=l.scheduledAt&&l.takenAt?Math.round((fromISO(l.takenAt)-fromISO(l.scheduledAt))/60e3):'';
+    rows.push([l.id,m.brand,m.ingredient,l.scheduledAt||'',l.takenAt||'',logDay(l)||'',diff,STATUS_AR[l.status]||l.status,l.source==='hospital'?'المستشفى':'المنزل',l.countsTowardCourse?'نعم':'لا',l.notes,l.updatedAt])}
+  for(const s of S.symptoms)rows.push([s.id,'سجل أعراض','',' ',s.at,dayKey(fromISO(s.at)),'','ألم '+(s.pain??'-')+'/10، غثيان: '+(s.nausea||'-'),'','',s.notes,s.at]);
+  return '\ufeff'+rows.map(r=>r.map(csvEscape).join(',')).join('\r\n');
+}
+function validateImport(obj){
+  if(!obj||typeof obj!=='object')return'الملف ليس JSON صالحاً.';
+  if(obj.version!==1)return'إصدار الملف غير مدعوم.';
+  if(!Array.isArray(obj.meds)||!Array.isArray(obj.logs))return'الملف لا يحتوي قائمة أدوية وسجل.';
+  return null;
+}
+if(typeof module!=='undefined')module.exports={buildInitialState,occurrencesForDay,findOcc,commitTaken,commitStatus,takenWarnings,courseStats,convertToPRN,intervalConflict,exportCSV,nextOccForMed,atLocal,dayKey,addDays,toISO,fmtTime,fmtDay,occId,medById,lastTaken};
+</script>
+
+<!-- ===================== UI ===================== -->
+<script>
+const KEY='medtrack.v1';
+let storageOK=true;
+function load(){try{const r=localStorage.getItem(KEY);if(r)return JSON.parse(r)}catch(e){storageOK=false}return null}
+let S=load()||buildInitialState(Date.now());
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S));storageOK=true}catch(e){storageOK=false}showStorage()}
+function showStorage(){document.getElementById('storageWarn').innerHTML=storageOK?'':'<div class="storage-warn">⚠ التخزين المحلي غير متاح في هذا المتصفح/العرض؛ ستضيع البيانات عند الإغلاق. افتح التطبيق في متصفح عادي وصدّر نسخة احتياطية.</div>'}
+save();
+try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
+
+const UI={view:'home',logDay:dayKey(Date.now()),logMode:'day',fMed:'all',fStatus:'all'};
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const now=()=>Date.now();
+
+function foodChip(m){if(m.food==='before')return'<span class="chip info">🍽︎⏮ قبل الأكل</span>';if(m.food==='after')return'<span class="chip pri">🍽︎ بعد الأكل</span>';return'<span class="chip">○ لا علاقة بالأكل</span>'}
+function medChips(m){let h=foodChip(m);
+  h+=m.mode==='prn'?'<span class="chip info">◔ عند اللزوم (معتمد)</span>':'<span class="chip">↻ منتظم</span>';
+  if(m.priority==='high-followup')h+='<span class="chip bad">★ أولوية متابعة عالية</span>';
+  if(m.reviewRequired&&!m.reviewConfirmedAt)h+='<span class="chip warn">⚠ يحتاج تأكيد</span>';
+  if(m.reviewRequired&&m.reviewConfirmedAt)h+='<span class="chip ok">✓ تم التأكيد الطبي</span>';
+  return h}
+function statusChip(st){const map={taken:'ok',late:'bad','needs-review':'warn',upcoming:'pri',missed:'',skipped:'',covered:'ok',unconfirmed:'info',pending:'info'};
+  const ic={taken:'✓',late:'⏰',upcoming:'◷','needs-review':'⚠',missed:'✕',skipped:'✕',covered:'✓',unconfirmed:'?',pending:'?'};
+  return'<span class="chip '+(map[st]||'')+'">'+(ic[st]||'')+' '+STATUS_AR[st]+'</span>'}
+function conflictHTML(c,m){if(!c)return'';
+  if(c.type==='pending')return'<div class="alert warn">⚠ يوجد إدخال معلق لهذا الدواء. أكّد وقت آخر جرعة فعلية قبل هذه الجرعة؛ لا تضغط الفاصل للوصول إلى الجدول.</div>';
+  if(c.type==='unknown')return'<div class="alert warn">⚠ وقت آخر جرعة ('+fmtShort(c.day)+') غير معروف، فلا يمكن التحقق من فاصل '+m.intervalHours+' ساعات. تحقق قبل التناول.</div>';
+  if(c.type==='short')return'<div class="alert bad">⚠ تعارض: آخر جرعة فعلية '+fmtDT(c.last)+'، والفاصل الموصوف '+m.intervalHours+' ساعات يعني '+fmtDT(c.earliest)+'. الموعد المخطط أقرب من ذلك. تحقق مع الطبيب/الصيدلي؛ لم يُعدَّل الجدول تلقائياً.</div>';
+  return''}
+
+function occRow(o,opts={}){
+  const m=o.med,l=o.log;let line='';
+  if(o.status==='taken'&&l){if(l.takenAt){const d=(fromISO(l.takenAt)-o.ms)/60e3;line='✓ أُخذت '+fmtDT(fromISO(l.takenAt))+(Math.abs(d)>=5?' <span class="muted">('+(d>0?'بعد':'قبل')+' الموعد بـ'+fmtDur(d)+')</span>':'')}else line='✓ أُخذت (الوقت غير معروف)'}
+  else if(o.status==='late')line='⏰ متأخرة '+fmtDur((now()-o.ms)/60e3)+' — ليست جرعة مضاعفة. للجرعات المنسية اتبع تعليمات الصيدلي/الطبيب.';
+  else if(o.status==='upcoming')line='◷ بعد '+fmtDur((o.ms-now())/60e3);
+  else if(o.status==='covered')line='✓ سُجّلت جرعة هذا اليوم مسبقاً؛ لا تُكرر.';
+  else if(o.status==='missed'||o.status==='skipped')line='✕ لم تؤخذ'+(l&&l.notes?' — <span class="muted">'+esc(l.notes)+'</span>':'');
+  let acts='';
+  if(o.status==='upcoming'||o.status==='late'){
+    acts='<button class="btn p" data-act="take-now" data-id="'+o.id+'">✓ تم أخذها الآن</button><button class="btn" data-act="take-past" data-id="'+o.id+'">🕘 تسجيل وقت سابق</button><button class="btn d" data-act="missed" data-id="'+o.id+'">✕ لم تؤخذ</button>';
+  }else if(o.status==='needs-review'){
+    line='<div class="alert warn">⚠ يحتاج تأكيد الطبيب/الصيدلي قبل الجرعة التالية بسبب زيادة خطر النزيف مع Clexane. ليست جاهزة للتناول. لا توقف Clexane تلقائياً.</div>';
+    acts='<button class="btn w" data-act="review" data-id="'+m.id+'">تسجيل قرار الطبيب/الصيدلي</button><button class="btn" data-act="take-past" data-id="'+o.id+'">🕘 توثيق جرعة أُخذت</button><button class="btn d" data-act="missed" data-id="'+o.id+'">✕ لم تؤخذ</button>';
+  }else if(o.status!=='covered'){acts='<button class="btn" data-act="edit-log" data-id="'+o.id+'">✎ تعديل السجل</button>'}
+  return'<div class="row st-'+o.status+'"><div><b>'+esc(m.brand)+'</b> <span class="muted small">'+esc(m.dose)+' · '+esc(m.route)+'</span>'+(opts.showTime?' <span class="chip">'+fmtTime(o.ms)+'</span>':'')+'</div>'+
+    '<div class="badges">'+statusChip(o.status)+(o.status==='needs-review'?medChips(m).replace(/<span class="chip warn">⚠ يحتاج تأكيد<\/span>/,''):medChips(m))+(o.afterEstEnd?'<span class="chip warn">بعد آخر يوم تقديري — أكّد مع الطبيب</span>':'')+'</div>'+
+    (m.foodNote?'<div class="small muted" style="margin-top:4px">'+esc(m.foodNote)+'</div>':'')+
+    '<div class="stline">'+line+'</div>'+conflictHTML(o.conflict,m)+(acts?'<div class="btns">'+acts+'</div>':'')+'</div>';
+}
+
+/* ---------- Setup ---------- */
+function renderSetup(){
+  const t=now();
+  let h='<div class="card"><h2>التهيئة الأولية قبل تفعيل الجدول</h2><p class="small">هذا التطبيق حاسبة مواعيد وسجل جرعات، وليس أداة لوصف العلاج أو تعديل الجرعات. البيانات محفوظة على هذا الجهاز فقط.</p>'+
+   '<div class="alert warn">ملخص الخروج يحمل علامة <b>DRAFT</b>. طابق كل دواء مع الوصفة النهائية وتعليمات الجراح قبل التفعيل. قائمة أدوية المستشفى ليست سجل إعطاء فعلي.</div></div>';
+  h+='<div class="card"><h2>المعلومات المعروفة حتى الآن</h2><ul class="tight small"><li>Clexane: إبرة مؤكدة 7 ديسمبر 10:00 م.</li><li>Ondans: أُخذ صباح 8 ديسمبر (الساعة غير محددة) — لن يتكرر اليوم.</li><li>المضاد والمسكنات صباح 8 ديسمبر: إدخالات معلقة تحتاج تأكيد كل دواء ووقته (ستظهر في الرئيسية).</li><li>تاريخ بدء كل كورس وجرعات المستشفى المحتسبة: غير مؤكد.</li></ul></div>';
+  for(const m of S.meds){
+    const defFrom=m.id==='OND'?'2026-12-09T00:00':toLocalInput(t);
+    h+='<div class="card" data-med="'+m.id+'"><div class="top"><b>'+esc(m.brand)+'</b> <span class="muted small">'+esc(m.ingredient)+'</span></div>'+
+     '<div class="small">'+esc(m.dose)+' · '+esc(m.route)+' · '+(m.mode==='interval'?'كل '+m.intervalHours+' ساعات':m.dosesPerDay+' مرات يومياً')+' · '+m.durationDays+' يوم</div><div class="badges">'+medChips(m)+'</div>'+
+     (m.reviewRequired?'<div class="alert warn">يحتاج تأكيد التداخل مع Clexane؛ سيبقى غير جاهز للتناول حتى تسجيل القرار.</div>':'')+
+     '<label class="f">هل يطابق الوصفة النهائية؟</label><select data-f="confirmState"><option value="pending">لم أتحقق بعد (لن يُجدول)</option><option value="confirmed"'+(m.confirmState==='confirmed'?' selected':'')+'>نعم، مؤكد</option><option value="excluded"'+(m.confirmState==='excluded'?' selected':'')+'>غير موجود في الوصفة النهائية</option></select>'+
+     '<label class="f">تاريخ بداية الكورس المؤكد (اتركه فارغاً إن لم يُعرف)</label><input type="date" data-f="courseStart" value="'+(m.courseStart||'')+'">'+
+     (m.id==='CLE'?'<div class="small muted">إذا كانت إبرة 7 ديسمبر أول جرعة من الكورس فالبداية 7 ديسمبر (آخر يوم تقديري 20 ديسمبر). يجب تأكيد ذلك.</div>':'')+
+     '<label class="f">أوقات الجرعات (افصل بفاصلة، نظام 24 ساعة)</label><input type="text" class="ltr" data-f="times" value="'+m.times.join(', ')+'">'+
+     '<label class="f">ابدأ الجدول من (لن تُنشأ مواعيد قبله)</label><input type="datetime-local" data-f="scheduleFrom" value="'+(m.scheduleFrom?toLocalInput(fromISO(m.scheduleFrom)):defFrom)+'">'+
+     '<label class="f">جرعات سابقة مؤكدة ضمن الكورس غير مسجلة هنا (مثل المستشفى إن ثبت احتسابها)</label><input type="number" min="0" data-f="priorDoses" value="'+(m.priorDoses||0)+'"></div>';
+  }
+  h+='<div class="card"><button class="btn p block" data-act="activate">تفعيل الجدول</button><p class="small muted">يمكن تعديل كل ذلك لاحقاً من الإعدادات. الأدوية غير المؤكدة تبقى ظاهرة كبيانات ناقصة ولا تُجدول.</p></div>';
+  return h;
+}
+function parseTimes(v){const arr=String(v).split(/[,،\s]+/).filter(Boolean).map(x=>{const m=/^(\d{1,2}):(\d{2})$/.exec(x);if(!m)return null;const h=+m[1],mi=+m[2];if(h>23||mi>59)return null;return pad(h)+':'+pad(mi)});return arr.includes(null)||!arr.length?null:[...new Set(arr)].sort()}
+function activate(){
+  const errs=[];
+  document.querySelectorAll('[data-med]').forEach(c=>{const m=medById(S,c.dataset.med);const g=f=>c.querySelector('[data-f="'+f+'"]').value;
+    m.confirmState=g('confirmState');m.courseStart=g('courseStart')||null;
+    const t=parseTimes(g('times'));if(!t)errs.push(m.brand+': صيغة الأوقات غير صحيحة');else m.times=t;
+    if(m.mode==='interval'&&t&&t.length!==perDay(m))errs.push(m.brand+': عدد الأوقات ('+t.length+') لا يطابق فاصل '+m.intervalHours+' ساعات ('+perDay(m)+' يومياً)');
+    if(m.mode==='daily'&&t&&t.length!==m.dosesPerDay)errs.push(m.brand+': عدد الأوقات لا يطابق '+m.dosesPerDay+' مرات يومياً');
+    const sf=parseLocalInput(g('scheduleFrom'));m.scheduleFrom=sf?toISO(sf):null;
+    m.priorDoses=Math.max(0,parseInt(g('priorDoses'))||0);
+    if(m.confirmState==='excluded')m.active=false;else m.active=true;});
+  if(errs.length){sheet('<h2>تحقق من الإدخال</h2><ul class="tight">'+errs.map(e=>'<li>'+esc(e)+'</li>').join('')+'</ul><button class="btn block" data-act="close">حسناً</button>');save();return}
+  S.planActive=true;S.activatedAt=toISO(now());S.audit.push({at:S.activatedAt,change:'تفعيل الجدول'});save();UI.view='home';render();
+}
+
+/* ---------- Home ---------- */
+function renderHome(){
+  if(!S.planActive)return renderSetup();
+  const t=now(),today=dayKey(t),tom=addDays(today,1),yest=addDays(today,-1);
+  const occT=occurrencesForDay(S,today,t),occTom=occurrencesForDay(S,tom,t),occY=occurrencesForDay(S,yest,t);
+  let h='';
+  const pend=S.logs.filter(l=>l.status==='unconfirmed');
+  if(pend.length){h+='<div class="card"><h2>❓ إدخالات معلقة تحتاج تأكيد ('+pend.length+')</h2><p class="small muted">لا يُفترض أي وقت أو دواء تلقائياً. أكّد كل دواء على حدة.</p>';
+    for(const l of pend){const m=medById(S,l.medicationId);h+='<div class="row st-unconfirmed"><b>'+esc(m.brand)+'</b> <span class="small muted">'+fmtShort(logDay(l))+'</span><div class="small muted">'+esc(l.notes)+'</div><div class="btns"><button class="btn p" data-act="resolve" data-id="'+l.id+'">تأكيد هذا الإدخال</button></div></div>'}
+    h+='</div>'}
+  const late=[...occY,...occT].filter(o=>o.status==='late');
+  const nextList=[...occT,...occTom].filter(o=>(o.status==='upcoming'||o.status==='needs-review')&&o.ms>=t);
+  if(nextList.length){const ms=nextList[0].ms,grp=nextList.filter(o=>o.ms===ms);
+    h+='<div class="card hero"><div class="muted small">الجرعة القادمة · '+(dayKey(ms)===today?'اليوم':fmtDay(dayKey(ms)))+'</div><div class="big">'+fmtTime(ms)+'</div><div class="cd" id="cd" data-ms="'+ms+'">'+fmtDur((ms-t)/60e3)+'</div>';
+    for(const o of grp)h+='<div style="margin-top:8px"><b>'+esc(o.med.brand)+'</b> — '+esc(o.med.dose)+'<div class="badges">'+foodChip(o.med).replace(/chip \w+/,'chip')+(o.status==='needs-review'?'<span class="chip">⚠ يحتاج تأكيد — غير جاهز</span>':'')+(o.conflict?'<span class="chip">⚠ تحقق من الفاصل</span>':'')+'</div><div class="small muted">'+esc(o.med.foodNote||'')+'</div></div>';
+    h+='</div>'}
+  if(late.length){h+='<div class="card"><h2>⏰ جرعات متأخرة لم تُسجّل ('+late.length+')</h2><p class="small muted">«متأخرة» لا تعني مضاعفة الجرعة. لتعويض جرعة منسية اتبع تعليمات الصيدلي/الطبيب الخاصة بالدواء.</p>'+late.map(o=>occRow(o,{showTime:true})).join('')+'</div>'}
+  // progress
+  const sched=occT.filter(o=>o.status!=='covered'),c=k=>sched.filter(o=>o.status===k).length;
+  const tk=c('taken'),lt=c('late'),nr=c('needs-review'),ms_=c('missed')+c('skipped'),up=c('upcoming'),tot=sched.length;
+  const pct=k=>tot?(k/tot*100):0;
+  h+='<div class="card"><h2>تقدم اليوم: '+tk+' / '+tot+' جرعة مؤكدة</h2><div class="bar"><i style="width:'+pct(tk)+'%;background:var(--ok)"></i><i style="width:'+pct(lt)+'%;background:var(--bad)"></i><i style="width:'+pct(nr)+'%;background:#e0a100"></i><i style="width:'+pct(ms_)+'%;background:#8a8f8e"></i></div>'+
+   '<div class="legend"><span>✓ مؤكدة '+tk+'</span><span>⏰ متأخرة '+lt+'</span><span>⚠ تحتاج تأكيد '+nr+'</span><span>✕ لم تؤخذ '+ms_+'</span><span>◷ قادمة '+up+'</span><span>❓ إدخالات معلقة '+pend.length+'</span></div></div>';
+  // timeline
+  h+='<div class="card"><h2>جدول اليوم — '+fmtDay(today)+'</h2>';
+  if(!occT.length)h+='<p class="muted">لا مواعيد مجدولة اليوم بعد بداية الجدول.</p>';
+  const times=[...new Set(occT.map(o=>o.ms))];
+  for(const ms of times){const g=occT.filter(o=>o.ms===ms);h+='<div class="group"><div class="ghead"><b>'+fmtTime(ms)+'</b><span class="small muted">'+g.length+' دواء</span></div>'+g.map(o=>occRow(o)).join('')+'</div>'}
+  h+='</div>';
+  const unsched=S.meds.filter(m=>m.confirmState==='pending');
+  if(unsched.length)h+='<div class="card"><h2>بيانات ناقصة</h2><p class="small">أدوية لم يُتحقق منها في الوصفة النهائية ولذلك غير مجدولة: <b>'+unsched.map(m=>esc(m.brand)).join('، ')+'</b>.</p><button class="btn" data-act="nav" data-v="settings">تأكيد من الإعدادات</button></div>';
+  // care
+  const fu=S.patient.followUp;
+  h+='<div class="card"><h2>مهام الرعاية</h2>'+S.care.map(c=>'<div class="row"><b>🩹 '+esc(c.title)+'</b><div class="small">'+esc(c.note)+'</div></div>').join('')+
+   '<div class="row"><b>📅 مراجعة العيادة</b><div class="small">'+(fu.date?fmtDay(fu.date):'غير محدد')+(fu.time?' · '+fmtHM(fu.time):'')+' '+(fu.confirmed?'<span class="chip ok">✓ مؤكد</span>':'<span class="chip warn">تقريبي — يحتاج تأكيد</span>')+'</div><div class="btns"><button class="btn" data-act="followup">تعديل الموعد</button></div></div>'+
+   '<div class="btns"><button class="btn" data-act="symptom">+ تسجيل الألم والغثيان</button></div></div>';
+  return h;
+}
+
+/* ---------- Meds ---------- */
+function statsKV(m,st){
+  const kv=(k,v)=>'<dt>'+k+'</dt><dd>'+v+'</dd>';let h='<dl class="kv">';
+  if(m.courseStart){h+=kv('بداية الكورس',fmtDay(m.courseStart));
+    h+=kv('يوم الكورس',st.phase==='before'?'لم يبدأ':st.phase==='after'?'تجاوز المدة ('+st.dayNum+' من '+m.durationDays+')':st.displayDay+' من '+m.durationDays);
+    h+=kv('الأيام المتبقية (شاملة اليوم)',st.remainingDays);
+    h+=kv('آخر يوم',m.confirmedEnd?fmtDay(m.confirmedEnd)+' (معتمد)':fmtDay(st.estEnd)+' <span class="chip warn">تقديري</span>');}
+  else h+=kv('بداية الكورس','<span class="chip warn">بانتظار التأكيد</span>')+kv('آخر يوم','<span class="chip warn">بانتظار التأكيد</span>');
+  h+=kv('أيام الاستخدام الفعلية',st.usedDays)+kv('أيام مكتملة بكل الجرعات',st.fullDays);
+  if(st.total!==null)h+=kv('الجرعات المسجلة ضمن الكورس',st.recorded+(m.priorDoses?' (منها '+m.priorDoses+' سابقة)':''))+kv('الإجمالي النظري',st.total)+kv('المتبقي النظري',st.remainingDoses+' <span class="small muted">(لا يعني وجوب تعويض الفائت)</span>');
+  return h+'</dl>';
+}
+function renderMeds(){
+  const t=now();let h='<p class="small muted">اضغط على أي دواء لعرض التفاصيل والسجل.</p>';
+  for(const m of S.meds){const st=courseStats(S,m,t),nx=nextOccForMed(S,m,t),lt=lastTaken(S,m.id);
+    const state=m.confirmState==='excluded'?'<span class="chip">غير موجود في الوصفة النهائية</span>':m.confirmState==='pending'?'<span class="chip warn">لم يُتحقق — غير مجدول</span>':!m.active?'<span class="chip">موقوف</span>':'';
+    h+='<div class="card medcard" data-act="med" data-id="'+m.id+'"><div class="top"><div><b>'+esc(m.brand)+'</b><div class="small muted">'+esc(m.ingredient)+' · '+esc(m.purpose)+'</div></div><span class="muted">‹</span></div>'+
+     '<div class="badges">'+state+medChips(m)+'</div><div class="small" style="margin-top:6px">'+
+     'السابقة: '+(lt?(lt.known?fmtDT(lt.key):fmtShort(dayKey(lt.key))+' (الوقت غير معروف)'):'—')+' · القادمة: '+(nx?fmtDT(nx.ms):'—')+'<br>'+
+     (m.courseStart?'اليوم '+(st.displayDay??'—')+' من '+m.durationDays+' · آخر يوم '+(m.confirmedEnd?fmtShort(m.confirmedEnd):fmtShort(st.estEnd)+' (تقديري)'):'بداية الكورس بانتظار التأكيد')+'</div></div>'}
+  return h;
+}
+function medDetail(id){
+  const m=medById(S,id),t=now(),st=courseStats(S,m,t),nx=nextOccForMed(S,m,t),lt=lastTaken(S,m.id);
+  const logs=S.logs.filter(l=>l.medicationId===id).sort((a,b)=>(b.takenAt||b.scheduledAt||logDay(b)||'').localeCompare(a.takenAt||a.scheduledAt||logDay(a)||''));
+  let h='<button class="x" data-act="close">×</button><h2>'+esc(m.brand)+'</h2><div class="muted">'+esc(m.ingredient)+' · '+esc(m.strength)+'</div><div class="badges">'+medChips(m)+'</div>'+
+   '<div class="card" style="margin-top:10px"><dl class="kv"><dt>الغرض</dt><dd>'+esc(m.purpose)+'</dd><dt>الجرعة</dt><dd>'+esc(m.dose)+' · '+esc(m.route)+'</dd><dt>التكرار</dt><dd>'+(m.mode==='interval'?'كل '+m.intervalHours+' ساعات':m.mode==='daily'?m.dosesPerDay+' مرات يومياً':'عند اللزوم — حد '+m.prn.maxPerDay+' يومياً، فاصل '+m.prn.minIntervalH+' س')+'</dd>'+
+   '<dt>المواعيد</dt><dd>'+(m.mode==='prn'?'—':m.times.map(fmtHM).join('، '))+'</dd><dt>المدة</dt><dd>'+m.durationDays+' يوم</dd><dt>الطعام</dt><dd>'+esc(m.foodNote||'')+'</dd>'+
+   '<dt>الجرعة السابقة</dt><dd>'+(lt?(lt.known?fmtDT(lt.key):fmtShort(dayKey(lt.key))+' (الوقت غير معروف)'):'—')+'</dd><dt>الجرعة القادمة</dt><dd>'+(nx?fmtDT(nx.ms):'—')+'</dd></dl>'+
+   (m.prn?'<div class="alert info">تعليمات معتمدة من '+esc(m.prn.confirmedBy)+': '+esc(m.prn.instructions)+'</div>':'')+'</div>'+
+   '<div class="card"><h3>الكورس</h3>'+statsKV(m,st)+'</div>'+
+   (m.notes?'<div class="alert info">'+esc(m.notes)+'</div>':'')+
+   (m.review?'<div class="alert '+(m.reviewConfirmedAt?'info':'warn')+'">قرار المراجعة: '+esc(m.review.decision)+' — '+esc(m.review.by)+' ('+fmtDT(fromISO(m.review.at))+')'+(m.review.note?'<br>'+esc(m.review.note):'')+'</div>':'')+
+   '<div class="card"><h3>ملاحظات السلامة</h3><ul class="tight">'+(m.safety||[]).map(s=>'<li>'+esc(s)+'</li>').join('')+'<li>لا تقدّم الحاسبة تعليمات لتعويض جرعة منسية؛ اسأل الصيدلي/الطبيب.</li></ul></div>'+
+   '<div class="btns"><button class="btn p" data-act="extra" data-id="'+m.id+'">'+(m.mode==='prn'?'+ تسجيل جرعة':'+ توثيق جرعة خارج الجدول')+'</button><button class="btn" data-act="med-edit" data-id="'+m.id+'">✎ تعديل الدواء</button>'+(m.reviewRequired?'<button class="btn w" data-act="review" data-id="'+m.id+'">قرار الطبيب/الصيدلي</button>':'')+'</div>'+
+   '<h3>سجل الجرعات ('+logs.length+')</h3>'+(logs.length?logs.map(logRow).join(''):'<p class="muted">لا يوجد سجل بعد.</p>');
+  sheet(h);
+}
+function logRow(l){const m=medById(S,l.medicationId);const sch=fromISO(l.scheduledAt),tk=fromISO(l.takenAt);
+  const diff=sch&&tk?Math.round((tk-sch)/60e3):null;
+  return'<div class="row st-'+l.status+'"><div><b>'+esc(m?m.brand:l.medicationId)+'</b> '+statusChip(l.status)+(l.source==='hospital'?'<span class="chip">المستشفى</span>':'')+(l.countsTowardCourse?'':'<span class="chip">غير محتسبة</span>')+'</div>'+
+   '<div class="small">المخطط: '+(sch?fmtDT(sch):'—')+' · الفعلي: '+(tk?fmtDT(tk):(l.status==='taken'?fmtShort(logDay(l))+' (الوقت غير معروف)':'—'))+(diff!==null?' · الفارق: '+(diff===0?'0':(diff>0?'+':'−')+fmtDur(diff)):'')+'</div>'+
+   (l.notes?'<div class="small muted">'+esc(l.notes)+'</div>':'')+'<div class="small muted">آخر تعديل: '+fmtDT(fromISO(l.updatedAt))+' · '+(l.history||[]).length+' تعديل</div>'+
+   '<div class="btns">'+(l.status==='unconfirmed'?'<button class="btn p" data-act="resolve" data-id="'+l.id+'">تأكيد</button>':'<button class="btn" data-act="edit-log" data-id="'+l.id+'">✎ تعديل السجل</button>')+'</div></div>'}
+
+/* ---------- Log ---------- */
+function renderLog(){
+  const t=now(),dk=UI.logDay;
+  let h='<div class="seg" style="margin-bottom:10px"><button class="'+(UI.logMode==='day'?'on':'')+'" data-act="logmode" data-v="day">يومي</button><button class="'+(UI.logMode==='week'?'on':'')+'" data-act="logmode" data-v="week">أسبوعي</button></div>'+
+   '<div class="pill-day"><button class="btn" data-act="lday" data-v="-1">→ السابق</button><b class="small">'+(UI.logMode==='day'?fmtDay(dk):fmtShort(addDays(dk,-6))+' – '+fmtShort(dk))+'</b><button class="btn" data-act="lday" data-v="1">التالي ←</button></div>'+
+   '<div class="card"><div style="display:flex;gap:8px"><select id="fMed" data-change="fmed"><option value="all">كل الأدوية</option>'+S.meds.map(m=>'<option value="'+m.id+'"'+(UI.fMed===m.id?' selected':'')+'>'+esc(m.brand)+'</option>').join('')+'</select>'+
+   '<select id="fStatus" data-change="fstatus">'+['all','taken','late','upcoming','missed','needs-review','unconfirmed'].map(s=>'<option value="'+s+'"'+(UI.fStatus===s?' selected':'')+'>'+(s==='all'?'كل الحالات':STATUS_AR[s])+'</option>').join('')+'</select></div></div>';
+  const fm=x=>UI.fMed==='all'||x===UI.fMed;
+  const fs=s=>UI.fStatus==='all'||s===UI.fStatus||(UI.fStatus==='missed'&&s==='skipped');
+  if(UI.logMode==='day'){
+    const occ=occurrencesForDay(S,dk,t).filter(o=>fm(o.med.id)&&fs(o.status));
+    const extra=S.logs.filter(l=>!l.id.startsWith('occ:')&&logDay(l)===dk&&fm(l.medicationId)&&fs(l.status));
+    h+='<div class="card"><h2>المواعيد المجدولة</h2>'+(occ.length?occ.map(o=>occRow(o,{showTime:true})).join(''):'<p class="muted">لا شيء.</p>')+'</div>';
+    h+='<div class="card"><h2>جرعات خارج الجدول / إدخالات أولية</h2>'+(extra.length?extra.map(logRow).join(''):'<p class="muted">لا شيء.</p>')+'</div>';
+    const sy=S.symptoms.filter(s=>dayKey(fromISO(s.at))===dk);
+    h+='<div class="card"><h2>الألم والغثيان</h2>'+(sy.length?sy.map(s=>'<div class="row"><b>'+fmtTime(fromISO(s.at))+'</b> · ألم '+(s.pain??'—')+'/10 · غثيان: '+esc(s.nausea||'—')+(s.notes?'<div class="small muted">'+esc(s.notes)+'</div>':'')+'</div>').join(''):'<p class="muted">لا يوجد.</p>')+'<div class="btns"><button class="btn" data-act="symptom">+ تسجيل</button></div></div>';
+  }else{
+    h+='<div class="card"><table class="t"><tr><th>اليوم</th><th>✓</th><th>⏰</th><th>✕</th><th>⚠</th><th>المجموع</th></tr>';
+    for(let i=6;i>=0;i--){const d=addDays(dk,-i);const o=occurrencesForDay(S,d,t).filter(x=>fm(x.med.id)&&x.status!=='covered');
+      const c=k=>o.filter(x=>x.status===k).length;
+      h+='<tr data-act="goday" data-v="'+d+'" style="cursor:pointer"><td>'+fmtDay(d).split(' ').slice(0,3).join(' ')+'</td><td>'+c('taken')+'</td><td>'+c('late')+'</td><td>'+(c('missed')+c('skipped'))+'</td><td>'+c('needs-review')+'</td><td>'+o.length+'</td></tr>'}
+    h+='</table><p class="small muted">✓ مؤكدة · ⏰ متأخرة · ✕ لم تؤخذ · ⚠ تحتاج تأكيد. اضغط على اليوم لفتحه.</p></div>';
+  }
+  h+='<div class="card"><h2>تصدير للطبيب</h2><div class="btns"><button class="btn p" data-act="csv">تصدير CSV</button><button class="btn" data-act="json">نسخة JSON كاملة</button></div><p class="small muted">يُنشأ الملف على جهازك فقط.</p></div>';
+  return h;
+}
+
+/* ---------- Settings ---------- */
+function renderSettings(){
+  const s=S.settings;let h='';
+  h+='<div class="card"><h2>الأدوية والوصفة</h2>'+S.meds.map(m=>'<div class="row"><b>'+esc(m.brand)+'</b> <span class="small muted">'+({pending:'لم يُتحقق',confirmed:'مؤكد',excluded:'غير موجود بالوصفة'}[m.confirmState])+(m.active?'':' · موقوف')+'</span><div class="btns"><button class="btn" data-act="med-edit" data-id="'+m.id+'">✎ تعديل</button>'+(m.reviewRequired?'<button class="btn w" data-act="review" data-id="'+m.id+'">قرار الطبيب/الصيدلي</button>':'')+'</div></div>').join('')+
+   '<div class="btns"><button class="btn" data-act="med-add">+ إضافة وصفة جديدة</button><button class="btn" data-act="resetup">إعادة شاشة التهيئة</button></div></div>';
+  h+='<div class="card"><h2>الوجبات والنوم</h2><p class="small muted">للمرجع فقط. تغيير الوجبات لا يغيّر مواعيد الأدوية ذات الفواصل تلقائياً.</p>'+
+   '<label class="f">الإفطار</label><input type="time" data-s="breakfast" value="'+s.meals.breakfast+'"><label class="f">الغداء</label><input type="time" data-s="lunch" value="'+s.meals.lunch+'"><label class="f">العشاء</label><input type="time" data-s="dinner" value="'+s.meals.dinner+'"><label class="f">النوم</label><input type="time" data-s="sleep" value="'+s.sleep+'">'+
+   '<div class="alert info">إذا كان الاستيقاظ 6 صباحاً أو منتصف الليل غير مناسب، اطلب خطة بديلة معتمدة من الطبيب. لا يحذف التطبيق جرعات كل 6 ساعات تلقائياً.</div><div class="btns"><button class="btn p" data-act="save-settings">حفظ</button></div></div>';
+  const perm=typeof Notification==='undefined'?'غير مدعوم':Notification.permission;
+  h+='<div class="card"><h2>التنبيهات</h2><p class="small">الحالة: <b>'+(s.notify?'مفعّلة':'متوقفة')+'</b> · إذن المتصفح: '+esc(perm)+'</p>'+
+   '<div class="alert warn">التنبيه يعمل فقط والتطبيق مفتوح في المتصفح. لا يضمن التطبيق تنبيهات في الخلفية أو والجهاز مقفل. استخدم منبّه الجوال كاحتياط. وصول التنبيه لا يسجّل الجرعة.</div>'+
+   '<div class="btns"><button class="btn" data-act="notify">'+(s.notify?'إيقاف التنبيهات':'تفعيل التنبيهات')+'</button></div></div>';
+  h+='<div class="card"><h2>البيانات والخصوصية</h2><p class="small">كل البيانات محفوظة في هذا المتصفح على هذا الجهاز فقط ولا تُرسل لأي خدمة خارجية. حذف بيانات المتصفح يمسحها؛ صدّر نسخة احتياطية بانتظام.</p>'+
+   '<div class="btns"><button class="btn" data-act="json">تصدير JSON</button><button class="btn" data-act="csv">تصدير CSV</button><button class="btn" data-act="import">استيراد JSON</button><button class="btn d" data-act="wipe">حذف كل البيانات</button></div></div>';
+  h+='<div class="card small muted">المريضة: '+esc(S.patient.name)+' · '+esc(S.patient.surgery)+' · '+fmtDay(S.patient.surgeryDate)+' · '+esc(S.patient.hospital)+'</div>';
+  return h;
+}
+
+/* ---------- Safety ---------- */
+function renderSafety(){
+  return'<div class="card" style="border-color:#f0b4ad;background:#fff7f6"><h2 style="color:var(--bad)">🚑 اطلب الطوارئ فوراً (997) عند:</h2><ul class="tight"><li>نزيف شديد أو مستمر</li><li>براز أسود أو قيء دموي</li><li>ضيق تنفس أو ألم صدر</li><li>نعاس شديد أو بطء التنفس</li></ul>'+
+  '<h3>تقييم طبي عاجل عند:</h3><ul class="tight"><li>الحمى</li><li>احمرار الجرح المتزايد أو إفرازاته</li><li>إصابة أو رضّ في الكتف، أو علامات عدوى أو نزيف</li></ul></div>'+
+  '<div class="card"><h2>قواعد السلامة</h2><ul class="tight"><li><b>Clexane + Divido (Diclofenac):</b> خطر نزيف أعلى؛ يلزم تأكيد الجراح أو الصيدلي قبل جرعة Divido التالية. حماية المعدة لا تلغي الخطر.</li>'+
+  '<li><b>Tramal:</b> قد يسبب النعاس والدوخة والإمساك والغثيان وتثبيط التنفس. تجنب الكحول والمهدئات دون مراجعة الطبيب، ولا قيادة. راجع الصيدلي بشأن الجمع مع Ondans والأدوية السيروتونينية.</li>'+
+  '<li><b>Fevadol:</b> لا تجمعه مع مستحضرات باراسيتامول أخرى دون مراجعة الصيدلي.</li><li><b>Zinnat:</b> بعد الطعام، والتزم بالكورس المعتمد. لا تعويض تلقائي.</li>'+
+  '<li><b>Clexane:</b> لا تدلّك موضع الحقن، ولا توقفه أو تضاعفه من تلقاء نفسك.</li><li>لا تقدّم الحاسبة تعليمات لتعويض جرعة منسية؛ اسأل الصيدلي/الطبيب.</li>'+
+  '<li>الأدوية المعطاة في المستشفى ليست أدوية منزلية إضافية.</li><li>هذا التطبيق لا يستبدل الوصفة النهائية أو تقييم الطبيب.</li></ul></div>';
+}
+
+/* ---------- Sheets / actions ---------- */
+function sheet(h){$('#sheetCard').innerHTML=h;$('#sheet').classList.remove('hidden')}
+function closeSheet(){$('#sheet').classList.add('hidden');$('#sheetCard').innerHTML=''}
+$('#sheet').addEventListener('click',e=>{if(e.target.id==='sheet')closeSheet()});
+function toast(msg){sheet('<h2>'+msg+'</h2><button class="btn block" data-act="close">حسناً</button>')}
+function warnList(w){return w.map(x=>'<div class="alert '+(x.type==='gap'||x.type==='nextSlot'||x.type==='future'||x.type==='max'?'bad':'warn')+'">⚠ '+esc(x.text)+'</div>').join('')}
+
+let pending=null; // عملية تسجيل بانتظار تأكيد التحذيرات
+function tryTaken(medId,id,takenMs,note){
+  const t=now();
+  if(takenMs!==null&&takenMs>t+5*60e3){toast('لا يمكن تسجيل جرعة في المستقبل.');return}
+  const w=takenMs===null?[]:takenWarnings(S,medId,takenMs,id,t);
+  const doIt=()=>{const r=commitTaken(S,{medId,id,takenMs,note},now());save();closeSheet();render();if(r.dup)toast('هذه الجرعة مسجلة مسبقاً؛ لم يُنشأ سجل مكرر.')};
+  if(!w.length){doIt();return}
+  pending=doIt;
+  sheet('<h2>تحقق قبل التسجيل</h2>'+warnList(w)+'<p class="small">التسجيل يوثّق ما حدث فعلاً ولا يغيّر الوصفة أو الجدول. إذا لم تؤخذ الجرعة بعد، تحقق مع الطبيب/الصيدلي أولاً.</p><div class="btns"><button class="btn p" data-act="confirm-pending">سجّل كما حدث فعلاً</button><button class="btn" data-act="close">إلغاء</button></div>');
+}
+let busy=false;
+const ACT={
+  nav:d=>{UI.view=d.v;closeSheet();render();window.scrollTo(0,0)},
+  close:()=>{pending=null;closeSheet()},
+  activate:()=>activate(),
+  'confirm-pending':()=>{const f=pending;pending=null;f&&f()},
+  'take-now':d=>{if(busy)return;busy=true;setTimeout(()=>busy=false,800);const o=findOcc(S,d.id,now());if(!o)return;tryTaken(o.med.id,o.id,now())},
+  'take-past':d=>{const o=findOcc(S,d.id,now());if(!o)return;
+    sheet('<button class="x" data-act="close">×</button><h2>تسجيل وقت سابق — '+esc(o.med.brand)+'</h2><p class="small">الموعد المخطط: '+fmtDT(o.ms)+'</p><label class="f">وقت التناول الفعلي</label><input type="datetime-local" id="pastAt"><label class="f">ملاحظة (اختياري)</label><input type="text" id="pastNote"><div class="btns"><button class="btn p" data-act="save-past" data-id="'+o.id+'" data-med="'+o.med.id+'">حفظ</button></div>')},
+  'save-past':d=>{const ms=parseLocalInput($('#pastAt').value);if(ms===null){$('#pastAt').focus();return}tryTaken(d.med,d.id,ms,$('#pastNote').value.trim())},
+  missed:d=>{const o=findOcc(S,d.id,now());if(!o)return;
+    sheet('<h2>لم تؤخذ — '+esc(o.med.brand)+' '+fmtTime(o.ms)+'</h2><div class="alert warn">لا تعوّض الجرعة ولا تضاعف التالية دون تعليمات الصيدلي/الطبيب الخاصة بهذا الدواء.</div><label class="f">السبب/ملاحظة</label><input type="text" id="missNote"><label class="f">النوع</label><select id="missType"><option value="missed">نُسيت / لم تؤخذ</option><option value="skipped">لم تؤخذ بتوجيه من الطبيب/الصيدلي</option></select><div class="btns"><button class="btn d" data-act="save-missed" data-id="'+o.id+'" data-med="'+o.med.id+'">حفظ</button><button class="btn" data-act="close">إلغاء</button></div>')},
+  'save-missed':d=>{commitStatus(S,{medId:d.med,id:d.id,status:$('#missType').value,note:$('#missNote').value.trim()},now());save();closeSheet();render()},
+  'edit-log':d=>{const p=parseOccId(d.id);let l=S.logs.find(x=>x.id===d.id);
+    if(!l){toast('لا يوجد سجل لهذا الموعد بعد.');return}const m=medById(S,l.medicationId);
+    sheet('<button class="x" data-act="close">×</button><h2>تعديل السجل — '+esc(m.brand)+'</h2>'+(l.scheduledAt?'<p class="small">المخطط: '+fmtDT(fromISO(l.scheduledAt))+'</p>':'')+
+     '<label class="f">الحالة</label><select id="eStatus">'+['taken','missed','skipped','unconfirmed'].map(s=>'<option value="'+s+'"'+(l.status===s?' selected':'')+'>'+STATUS_AR[s]+'</option>').join('')+'</select>'+
+     '<label class="f">وقت التناول (اتركه فارغاً إن كان غير معروف)</label><input type="datetime-local" id="eAt" value="'+(l.takenAt?toLocalInput(fromISO(l.takenAt)):'')+'">'+
+     '<label class="f">المصدر</label><select id="eSrc"><option value="home">المنزل</option><option value="hospital"'+(l.source==='hospital'?' selected':'')+'>المستشفى</option></select>'+
+     '<label class="f"><input type="checkbox" id="eCount"'+(l.countsTowardCourse?' checked':'')+'> محتسبة ضمن الكورس</label>'+
+     '<label class="f">ملاحظات</label><textarea id="eNotes">'+esc(l.notes)+'</textarea>'+
+     '<details class="small" style="margin-top:8px"><summary>سجل التعديلات ('+(l.history||[]).length+')</summary><ul class="tight">'+(l.history||[]).map(h=>'<li>'+fmtDT(fromISO(h.at))+': '+esc(h.change)+'</li>').join('')+'</ul></details>'+
+     '<div class="btns"><button class="btn p" data-act="save-edit" data-id="'+l.id+'">حفظ</button></div>')},
+  'save-edit':d=>{const l=S.logs.find(x=>x.id===d.id),t=now();const st=$('#eStatus').value,at=parseLocalInput($('#eAt').value);
+    const apply=()=>{const before=l.status+(l.takenAt?' @'+l.takenAt:'');l.status=st;l.takenAt=st==='taken'&&at!==null?toISO(at):null;if(st==='taken'&&at===null&&!l.takenDay)l.takenDay=l.scheduledAt?dayKey(fromISO(l.scheduledAt)):dayKey(t);
+      l.source=$('#eSrc').value;l.countsTowardCourse=$('#eCount').checked;l.notes=$('#eNotes').value.trim();pushHist(l,t,'تعديل يدوي: من ['+before+'] إلى ['+l.status+(l.takenAt?' @'+l.takenAt:'')+']');save();closeSheet();render()};
+    if(st==='taken'&&at!==null){const w=takenWarnings(S,l.medicationId,at,l.id,t);if(w.length){pending=apply;sheet('<h2>تحقق قبل الحفظ</h2>'+warnList(w)+'<div class="btns"><button class="btn p" data-act="confirm-pending">احفظ كما حدث فعلاً</button><button class="btn" data-act="close">إلغاء</button></div>');return}}
+    apply()},
+  resolve:d=>{const l=S.logs.find(x=>x.id===d.id);const m=medById(S,l.medicationId);
+    sheet('<button class="x" data-act="close">×</button><h2>تأكيد: '+esc(m.brand)+' — '+fmtShort(logDay(l))+'</h2><p class="small muted">'+esc(l.notes)+'</p>'+
+     '<label class="f">هل أُخذ هذا الدواء؟</label><select id="rWhat"><option value="">— اختر —</option><option value="time">نعم، وأعرف الوقت</option><option value="unknown">نعم، والوقت غير معروف</option><option value="no">لا، لم يؤخذ</option></select>'+
+     '<label class="f">وقت التناول (إن كان معروفاً)</label><input type="datetime-local" id="rAt">'+
+     '<label class="f"><input type="checkbox" id="rHosp"> أُعطي داخل المستشفى</label>'+
+     (m.mode==='interval'?'<div class="alert info">وقت هذه الجرعة يحدد هل الموعد المخطط التالي يحترم فاصل '+m.intervalHours+' ساعات.</div>':'')+
+     '<div class="btns"><button class="btn p" data-act="save-resolve" data-id="'+l.id+'">حفظ</button></div>')},
+  'save-resolve':d=>{const l=S.logs.find(x=>x.id===d.id),w=$('#rWhat').value,t=now();if(!w)return;
+    l.source=$('#rHosp').checked?'hospital':'home';
+    if(w==='no'){commitStatus(S,{medId:l.medicationId,id:l.id,status:'missed',note:'أُكّد أنه لم يؤخذ'},t);save();closeSheet();render();return}
+    if(w==='unknown'){commitTaken(S,{medId:l.medicationId,id:l.id,takenMs:null},t);save();closeSheet();render();return}
+    const ms=parseLocalInput($('#rAt').value);if(ms===null){$('#rAt').focus();return}tryTaken(l.medicationId,l.id,ms)},
+  med:d=>medDetail(d.id),
+  extra:d=>{const m=medById(S,d.id);
+    sheet('<button class="x" data-act="close">×</button><h2>'+(m.mode==='prn'?'تسجيل جرعة':'توثيق جرعة خارج الجدول')+' — '+esc(m.brand)+'</h2>'+(m.prn?'<div class="alert info">الحد الأقصى '+m.prn.maxPerDay+' يومياً · أقل فاصل '+m.prn.minIntervalH+' ساعات · '+esc(m.prn.instructions)+'</div>':'<p class="small muted">لتوثيق جرعة أُخذت فعلاً خارج المواعيد المجدولة. لا تُستخدم لتعويض الجرعات.</p>')+
+     '<label class="f">وقت التناول</label><input type="datetime-local" id="xAt" value="'+toLocalInput(now())+'"><label class="f">ملاحظة</label><input type="text" id="xNote"><div class="btns"><button class="btn p" data-act="save-extra" data-id="'+m.id+'">حفظ</button></div>')},
+  'save-extra':d=>{const ms=parseLocalInput($('#xAt').value);if(ms===null)return;tryTaken(d.id,null,ms,$('#xNote').value.trim())},
+  review:d=>{const m=medById(S,d.id);
+    sheet('<button class="x" data-act="close">×</button><h2>قرار الطبيب/الصيدلي — '+esc(m.brand)+'</h2><div class="alert warn">بسبب زيادة خطر النزيف مع Clexane. لا يوقف التطبيق Clexane تلقائياً.</div>'+
+     '<label class="f">القرار</label><select id="rvDec"><option value="">— اختر —</option><option value="continue">الاستمرار كما في الوصفة</option><option value="stop">إيقاف هذا الدواء</option><option value="change">تعديل (سأعدّل الدواء يدوياً)</option></select>'+
+     '<label class="f">من أكّد؟ (الاسم والصفة)</label><input type="text" id="rvBy" placeholder="مثال: د. … الجراح / الصيدلي …"><label class="f">ملاحظات / تعليمات</label><textarea id="rvNote"></textarea>'+
+     '<div id="formErr"></div><div class="btns"><button class="btn p" data-act="save-review" data-id="'+m.id+'">حفظ القرار</button></div>')},
+  'save-review':d=>{const m=medById(S,d.id),dec=$('#rvDec').value,by=$('#rvBy').value.trim(),t=now();if(!dec||!by){formErr('اختر القرار واذكر من أكّده.');return}
+    const label={continue:'الاستمرار كما في الوصفة',stop:'إيقاف الدواء',change:'تعديل'}[dec];
+    m.review={decision:label,by,note:$('#rvNote').value.trim(),at:toISO(t)};
+    if(dec==='continue')m.reviewConfirmedAt=toISO(t);
+    if(dec==='stop'){m.active=false;m.confirmedEnd=dayKey(t);m.reviewConfirmedAt=toISO(t)}
+    S.audit.push({at:toISO(t),change:m.id+': قرار مراجعة — '+label+' ('+by+')'});save();closeSheet();render();if(dec==='change')ACT['med-edit']({id:m.id})},
+  'med-edit':d=>medForm(medById(S,d.id)),
+  'med-add':()=>medForm(null),
+  'save-med':d=>saveMed(d.id),
+  resetup:()=>{S.planActive=false;save();UI.view='home';render()},
+  'save-settings':()=>{const g=k=>document.querySelector('[data-s="'+k+'"]').value;S.settings.meals={breakfast:g('breakfast'),lunch:g('lunch'),dinner:g('dinner')};S.settings.sleep=g('sleep');save();toast('تم الحفظ. لم تتغير مواعيد الأدوية.')},
+  notify:async()=>{if(S.settings.notify){S.settings.notify=false;save();render();return}
+    if(typeof Notification==='undefined'){toast('المتصفح لا يدعم التنبيهات. سيظهر تنبيه داخل التطبيق فقط وهو مفتوح.');S.settings.notify=true;save();render();return}
+    let p=Notification.permission;if(p==='default'){try{p=await Notification.requestPermission()}catch(e){}}
+    S.settings.notify=true;save();render();if(p!=='granted')toast('لم يُمنح إذن الإشعارات؛ سيظهر التنبيه داخل التطبيق فقط وهو مفتوح.')},
+  json:()=>download('سجل-أدوية-'+dayKey(now())+'.json',JSON.stringify(S,null,2),'application/json'),
+  csv:()=>download('سجل-أدوية-'+dayKey(now())+'.csv',exportCSV(S),'text/csv;charset=utf-8'),
+  import:()=>$('#importFile').click(),
+  wipe:()=>sheet('<h2>حذف كل البيانات؟</h2><p>سيُمسح السجل والإعدادات من هذا الجهاز نهائياً ويعود التطبيق للحالة الأولية. صدّر نسخة أولاً إن احتجت.</p><div class="btns"><button class="btn d" data-act="wipe-yes">احذف نهائياً</button><button class="btn" data-act="close">إلغاء</button></div>'),
+  'wipe-yes':()=>{try{localStorage.removeItem(KEY)}catch(e){}S=buildInitialState(now());save();closeSheet();UI.view='home';render()},
+  logmode:d=>{UI.logMode=d.v;render()},
+  lday:d=>{UI.logDay=addDays(UI.logDay,(UI.logMode==='week'?7:1)*Number(d.v));render()},
+  goday:d=>{UI.logDay=d.v;UI.logMode='day';render()},
+  symptom:()=>{sheet('<button class="x" data-act="close">×</button><h2>تسجيل الألم والغثيان</h2><p class="small muted">للمتابعة فقط؛ لا يستنتج التطبيق تشخيصاً ولا يعدّل العلاج.</p><label class="f">الألم (0–10)</label><div class="scale" id="painScale">'+Array.from({length:11},(_,i)=>'<button type="button" data-act="pain" data-v="'+i+'">'+i+'</button>').join('')+'</div>'+
+    '<label class="f">الغثيان</label><select id="nau"><option value="">—</option><option>لا يوجد</option><option>خفيف</option><option>متوسط</option><option>شديد</option></select><label class="f">الوقت</label><input type="datetime-local" id="syAt" value="'+toLocalInput(now())+'"><label class="f">ملاحظات</label><textarea id="syNote"></textarea><div class="btns"><button class="btn p" data-act="save-symptom">حفظ</button></div>')},
+  pain:(d,b)=>{document.querySelectorAll('#painScale button').forEach(x=>x.classList.toggle('on',x===b));$('#painScale').dataset.v=d.v},
+  'save-symptom':()=>{const v=$('#painScale').dataset.v;const at=parseLocalInput($('#syAt').value)||now();S.symptoms.push({id:'sym:'+at+':'+Math.random().toString(36).slice(2,6),at:toISO(at),pain:v===undefined?null:Number(v),nausea:$('#nau').value,notes:$('#syNote').value.trim()});save();closeSheet();render()},
+  followup:()=>{const f=S.patient.followUp;sheet('<button class="x" data-act="close">×</button><h2>موعد المراجعة</h2><label class="f">التاريخ</label><input type="date" id="fuD" value="'+(f.date||'')+'"><label class="f">الوقت</label><input type="time" id="fuT" value="'+(f.time||'')+'"><label class="f"><input type="checkbox" id="fuC"'+(f.confirmed?' checked':'')+'> الموعد مؤكد من العيادة</label><div class="btns"><button class="btn p" data-act="save-fu">حفظ</button></div>')},
+  'save-fu':()=>{S.patient.followUp={date:$('#fuD').value||null,time:$('#fuT').value||'',confirmed:$('#fuC').checked};save();closeSheet();render()}
+};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;const f=ACT[b.dataset.act];if(f){e.preventDefault();f(b.dataset,b)}});
+document.addEventListener('change',e=>{const c=e.target.dataset.change;if(c==='fmed'){UI.fMed=e.target.value;render()}if(c==='fstatus'){UI.fStatus=e.target.value;render()}if(e.target.id==='mMode')toggleModeFields()});
+$('#importFile').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{let obj;try{obj=JSON.parse(r.result)}catch(x){toast('تعذّر قراءة الملف.');return}
+  const err=validateImport(obj);if(err){toast(err);return}pending=()=>{S=obj;save();closeSheet();render()};
+  sheet('<h2>استيراد النسخة؟</h2><p>سيستبدل هذا كل البيانات الحالية ('+S.logs.length+' سجل) ببيانات الملف ('+obj.logs.length+' سجل).</p><div class="btns"><button class="btn p" data-act="confirm-pending">استبدال</button><button class="btn" data-act="close">إلغاء</button></div>')};r.readAsText(f);e.target.value=''});
+
+let DL=null;try{if(window.claude&&window.claude.use)window.claude.use('downloads').then(d=>{DL=d}).catch(()=>{})}catch(e){}
+function copyFallback(name,text){sheet('<button class="x" data-act="close">×</button><h2>نسخ البيانات</h2><p class="small">تعذّر تنزيل الملف هنا. انسخ النص واحفظه في الملاحظات أو أرسله لنفسك ('+esc(name)+').</p><textarea id="cpTxt" style="min-height:200px" class="ltr" readonly>'+esc(text)+'</textarea><div class="btns"><button class="btn p" data-act="copytxt">نسخ</button></div>')}
+ACT.copytxt=()=>{const t=$('#cpTxt');t.select();(navigator.clipboard?navigator.clipboard.writeText(t.value):Promise.reject()).then(()=>toast('تم النسخ.')).catch(()=>{try{document.execCommand('copy');toast('تم النسخ.')}catch(e){}})};
+async function download(name,text,type){
+  if(DL){try{await DL.save({filename:name,data:new Blob([text],{type})});return}catch(e){copyFallback(name,text);return}}
+  try{if(window.self!==window.top)throw 0;const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)}catch(e){copyFallback(name,text)}}
+
+function medForm(m){
+  const isNew=!m;m=m||{id:'',brand:'',ingredient:'',strength:'',dose:'',route:'بالفم',purpose:'',mode:'daily',intervalHours:null,dosesPerDay:1,times:['08:00'],durationDays:7,food:'any',foodNote:'',notes:'',courseStart:null,confirmedEnd:null,scheduleFrom:null,priorDoses:0,confirmState:'pending',active:true,priority:'standard'};
+  const v=k=>esc(m[k]??'');
+  sheet('<button class="x" data-act="close">×</button><h2>'+(isNew?'إضافة وصفة جديدة':'تعديل '+esc(m.brand))+'</h2>'+
+   '<label class="f">الاسم التجاري والتركيز</label><input type="text" id="mBrand" value="'+v('brand')+'"><label class="f">المادة الفعالة</label><input type="text" id="mIng" value="'+v('ingredient')+'">'+
+   '<label class="f">الجرعة</label><input type="text" id="mDose" value="'+v('dose')+'"><label class="f">الطريق</label><input type="text" id="mRoute" value="'+v('route')+'"><label class="f">الغرض</label><input type="text" id="mPurpose" value="'+v('purpose')+'">'+
+   '<label class="f">حالة التأكيد في الوصفة النهائية</label><select id="mConf"><option value="pending">لم يُتحقق</option><option value="confirmed"'+(m.confirmState==='confirmed'?' selected':'')+'>مؤكد</option><option value="excluded"'+(m.confirmState==='excluded'?' selected':'')+'>غير موجود</option></select>'+
+   '<label class="f">نوع التكرار</label><select id="mMode"><option value="interval"'+(m.mode==='interval'?' selected':'')+'>فاصل بالساعات</option><option value="daily"'+(m.mode==='daily'?' selected':'')+'>مرات يومياً</option><option value="prn"'+(m.mode==='prn'?' selected':'')+'>عند اللزوم (بعد اعتماد طبي)</option></select>'+
+   '<div id="fInterval"><label class="f">الفاصل (ساعات)</label><input type="number" id="mInt" min="1" value="'+v('intervalHours')+'"></div>'+
+   '<div id="fDaily"><label class="f">عدد المرات يومياً</label><input type="number" id="mPer" min="1" value="'+v('dosesPerDay')+'"></div>'+
+   '<div id="fTimes"><label class="f">المواعيد (24 ساعة، افصل بفاصلة)</label><input type="text" class="ltr" id="mTimes" value="'+esc((m.times||[]).join(', '))+'"></div>'+
+   '<div id="fPrn" class="card" style="background:#f7fafe"><div class="alert warn">التحويل إلى «عند اللزوم» يتطلب اعتماداً طبياً وضوابط من الوصفة. لا يخترع التطبيق حدوداً.</div><label class="f">الطبيب المعتمِد</label><input type="text" id="pBy" value="'+esc(m.prn?.confirmedBy||'')+'"><label class="f">الحد الأقصى يومياً</label><input type="number" id="pMax" min="1" value="'+esc(m.prn?.maxPerDay||'')+'"><label class="f">أقل فاصل (ساعات)</label><input type="number" id="pInt" min="1" value="'+esc(m.prn?.minIntervalH||'')+'"><label class="f">التعليمات المعتمدة</label><textarea id="pIns">'+esc(m.prn?.instructions||'')+'</textarea></div>'+
+   '<label class="f">المدة (أيام)</label><input type="number" id="mDur" min="1" value="'+v('durationDays')+'">'+
+   '<label class="f">تاريخ بداية الكورس المؤكد</label><input type="date" id="mStart" value="'+(m.courseStart||'')+'"><label class="f">تاريخ نهاية معتمد (إن وجد)</label><input type="date" id="mEnd" value="'+(m.confirmedEnd||'')+'">'+
+   '<label class="f">ابدأ الجدول من</label><input type="datetime-local" id="mFrom" value="'+(m.scheduleFrom?toLocalInput(fromISO(m.scheduleFrom)):'')+'">'+
+   '<label class="f">جرعات سابقة مؤكدة ضمن الكورس</label><input type="number" id="mPrior" min="0" value="'+(m.priorDoses||0)+'">'+
+   '<label class="f">الطعام</label><select id="mFood"><option value="any">لا علاقة</option><option value="before"'+(m.food==='before'?' selected':'')+'>قبل الأكل</option><option value="after"'+(m.food==='after'?' selected':'')+'>بعد الأكل</option></select><input type="text" id="mFoodNote" placeholder="تعليمات الطعام" value="'+v('foodNote')+'" style="margin-top:6px">'+
+   '<label class="f">الأولوية</label><select id="mPri"><option value="standard">عادية</option><option value="high-followup"'+(m.priority==='high-followup'?' selected':'')+'>أولوية متابعة عالية</option></select>'+
+   '<label class="f"><input type="checkbox" id="mActive"'+(m.active?' checked':'')+'> فعّال (أوقفه فقط بتوجيه الطبيب)</label>'+
+   '<label class="f">ملاحظات</label><textarea id="mNotes">'+v('notes')+'</textarea>'+
+   '<div id="formErr"></div><div class="btns"><button class="btn p" data-act="save-med" data-id="'+(isNew?'':m.id)+'">حفظ</button></div>');
+  toggleModeFields();
+}
+function toggleModeFields(){const md=$('#mMode');if(!md)return;const v=md.value;$('#fInterval').style.display=v==='interval'?'':'none';$('#fDaily').style.display=v==='daily'?'':'none';$('#fTimes').style.display=v==='prn'?'none':'';$('#fPrn').style.display=v==='prn'?'':'none'}
+function formErr(msg){const e=$('#formErr');if(e){e.innerHTML='<div class="alert bad">⚠ '+esc(msg)+'</div>';e.scrollIntoView({block:'center'})}else toast(msg)}
+function saveMed(id){
+  const t=now();let m=id?medById(S,id):null;const isNew=!m;
+  const brand=$('#mBrand').value.trim();if(!brand){formErr('أدخل اسم الدواء.');return}
+  const draft=m?JSON.parse(JSON.stringify(m)):newMed({id:'M'+Date.now().toString(36).toUpperCase(),brand,ingredient:'',strength:'',dose:'',route:'',purpose:'',mode:'daily',times:[],durationDays:7,food:'any',foodNote:'',priority:'standard',reviewRequired:false,notes:'',safety:[]});
+  Object.assign(draft,{brand,ingredient:$('#mIng').value.trim(),dose:$('#mDose').value.trim(),route:$('#mRoute').value.trim(),purpose:$('#mPurpose').value.trim(),confirmState:$('#mConf').value,
+    durationDays:Math.max(1,parseInt($('#mDur').value)||1),courseStart:$('#mStart').value||null,confirmedEnd:$('#mEnd').value||null,priorDoses:Math.max(0,parseInt($('#mPrior').value)||0),
+    food:$('#mFood').value,foodNote:$('#mFoodNote').value.trim(),priority:$('#mPri').value,active:$('#mActive').checked,notes:$('#mNotes').value.trim()});
+  const sf=parseLocalInput($('#mFrom').value);draft.scheduleFrom=sf?toISO(sf):null;
+  const mode=$('#mMode').value;
+  if(mode==='prn'){const r=convertToPRN(draft,{confirmedBy:$('#pBy').value,maxPerDay:$('#pMax').value,minIntervalH:$('#pInt').value,instructions:$('#pIns').value},t);if(!r.ok){formErr(r.error);return}}
+  else{const times=parseTimes($('#mTimes').value);if(!times){formErr('صيغة المواعيد غير صحيحة (مثال: 08:00, 20:00).');return}
+    draft.mode=mode;draft.prn=null;draft.times=times;
+    if(mode==='interval'){const ih=Number($('#mInt').value);if(!(ih>0)||24%ih!==0){formErr('أدخل فاصلاً بالساعات يقسم 24 (مثل 6 أو 8 أو 12 أو 24).');return}draft.intervalHours=ih;if(times.length!==24/ih){formErr('عدد المواعيد يجب أن يساوي '+(24/ih)+' لفاصل '+ih+' ساعات.');return}}
+    else{const pd=parseInt($('#mPer').value);if(!(pd>0)){formErr('أدخل عدد المرات يومياً.');return}draft.dosesPerDay=pd;if(times.length!==pd){formErr('عدد المواعيد يجب أن يساوي '+pd+'.');return}}}
+  if(isNew)S.meds.push(draft);else Object.assign(m,draft);
+  S.audit.push({at:toISO(t),change:(isNew?'إضافة ':'تعديل ')+draft.brand});save();closeSheet();render();
+}
+
+/* ---------- render & tick ---------- */
+function render(){
+  const v=UI.view;
+  document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
+  const html=v==='meds'?renderMeds():v==='log'?renderLog():v==='settings'?renderSettings():v==='safety'?renderSafety():renderHome();
+  $('#app').innerHTML=html;tickClock();
+}
+function tickClock(){const t=now();$('#clock').textContent=fmtTime(t);const cd=$('#cd');if(cd)cd.textContent=fmtDur((Number(cd.dataset.ms)-t)/60e3)}
+const notified=new Set(JSON.parse(sessionStorage.getItem('notified')||'[]'));
+function checkNotify(){if(!S.settings.notify||!S.planActive)return;const t=now();
+  for(const o of occurrencesForDay(S,dayKey(t),t)){if(o.status!=='late'||t-o.ms>10*60e3||notified.has(o.id))continue;notified.add(o.id);
+    const body=o.med.brand+' — '+o.med.dose+' · '+(o.med.foodNote||'')+'. سجّل الجرعة يدوياً بعد أخذها.';
+    try{if(typeof Notification!=='undefined'&&Notification.permission==='granted')new Notification('موعد دواء '+fmtTime(o.ms),{body,tag:o.id})}catch(e){}
+    try{navigator.vibrate&&navigator.vibrate([200,100,200])}catch(e){}}
+  try{sessionStorage.setItem('notified',JSON.stringify([...notified]))}catch(e){}}
+let lastDay=dayKey(now());
+setInterval(()=>{tickClock();checkNotify();
+  const busyUI=!$('#sheet').classList.contains('hidden')||(document.activeElement&&/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName));
+  if(!busyUI&&(UI.view==='home'||dayKey(now())!==lastDay)){lastDay=dayKey(now());render()}},30000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){const busyUI=!$('#sheet').classList.contains('hidden');if(!busyUI)render();checkNotify()}});
+if('serviceWorker' in navigator&&location.protocol==='https:'&&window.self===window.top)navigator.serviceWorker.register('sw.js',{scope:'./'}).catch(()=>{});
+showStorage();render();
+</script>
+</body>
+</html>
