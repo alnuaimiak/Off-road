@@ -47,6 +47,19 @@ h1,h2,h3{margin:0;line-height:1.15}
 #map{position:absolute;inset:0;background:light-dark(#e9dcc0,#2a2219)}
 .demo{position:absolute;z-index:600;bottom:12px;inset-inline-end:12px;background:var(--card);color:var(--mute);border-radius:10px;padding:6px 10px;font-size:12.5px;box-shadow:0 2px 8px rgba(0,0,0,.2);display:none}.demo.on{display:block}
 body.shared nav{display:none!important}
+body.locked #mapBox,body.locked #head{display:none!important}
+body.locked #app{grid-template-columns:minmax(0,1fr)!important;grid-template-rows:minmax(0,1fr)!important}
+body.locked #side{grid-row:1!important;grid-column:1!important;border:0!important;background:radial-gradient(120% 80% at 50% 0%,#3a3127 0%,#24201b 55%,#17140f 100%)!important;color:#f3e6d2}
+.invite{max-width:440px;margin:0 auto;padding:6vh 6px 40px;min-height:100%;align-content:center;display:grid;gap:14px;text-align:center;justify-items:center}
+.invite img{width:min(62vw,230px);height:auto;filter:drop-shadow(0 10px 30px rgba(225,159,76,.35));animation:inv 1s ease-out both}
+.invite h2{margin:4px 0 0;font:700 26px "Reem Kufi",var(--ff);color:#e19f4c;line-height:1.35}
+.invite p{margin:0;font-size:16px;line-height:1.8;color:#e9dcc6}
+.invite .trip{display:inline-block;padding:6px 14px;border-radius:999px;background:rgba(225,159,76,.15);border:1px solid rgba(225,159,76,.45);color:#f3dcc0;font-weight:600}
+.invite label{width:100%;text-align:start;color:#d8c8ae}.invite input{width:100%;min-height:52px;font-size:19px;text-align:center;letter-spacing:1px;background:#fffaf2;color:#24201b;border-radius:14px}
+.invite .btn.pri{width:100%;min-height:54px;font-size:17px;background:#e19f4c!important;border-color:#e19f4c!important;color:#24201b!important}
+.invite .warn{color:#ffb07a}.invite small{color:#a99b8c;font-size:12.5px}
+@keyframes inv{from{opacity:0;transform:translateY(14px) scale(.96)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.invite img{animation:none}}
 nav{grid-row:2;grid-column:1;display:grid;grid-template-columns:repeat(4,1fr);background:var(--nav);padding-bottom:env(safe-area-inset-bottom)}
 nav button{border:0;background:none;color:#cfe3d2;display:grid;justify-items:center;gap:2px;padding:8px 2px 9px;font-size:12.5px;font-weight:600;cursor:pointer;min-height:58px}
 nav button svg{width:24px;height:24px}
@@ -341,7 +354,7 @@ async function loadWeather(force){if(WX.loading)return;WX.tried=true;const need=
    j.forEach((x,k)=>{const d=x.daily;const t=today();const past=[],fut=[];d.time.forEach((ds,n)=>{const o={d:ds,p:d.precipitation_sum[n]??0,pr:d.precipitation_probability_max[n]??0,tx:d.temperature_2m_max?.[n],tn:d.temperature_2m_min?.[n],wx:d.wind_speed_10m_max?.[n]};(ds<t?past:fut).push(o)});
      WX.data[wxKey(ch[k])]={past14:past.reduce((a,b)=>a+b.p,0),past7:past.slice(-7).reduce((a,b)=>a+b.p,0),lastRain:[...past].reverse().find(o=>o.p>=1)?.d||null,fut}})}
   WX.at=Date.now();try{localStorage.setItem('barr.wx2',JSON.stringify({at:WX.at,data:WX.data}))}catch(_){}}
- catch(e){if(IN_FRAME||location.protocol==='file:'){demoWeather(need);WX.demo=true}else toast('تعذّر جلب توقعات الطقس — تأكد من الاتصال')}
+ catch(e){if(IN_FRAME||location.protocol==='file:'){demoWeather(need);WX.demo=true}else if(!document.body.classList.contains('locked'))toast('تعذّر جلب توقعات الطقس — تأكد من الاتصال')}
  WX.loading=false;render();drawSites()}
 function demoWeather(list){const t=today();list.forEach((s,k)=>{let seed=Math.abs(Math.round(s.lat*1000+s.lng*777));const rnd=()=>{seed=(seed*9301+49297)%233280;return seed/233280};
  const past=[...Array(14)].map((_,i)=>({d:addDays(t,i-14),p:rnd()>.85?+(rnd()*12).toFixed(1):0}));const fut=[...Array(7)].map((_,i)=>{const p=rnd()>.75?+(rnd()*15).toFixed(1):0;return{d:addDays(t,i),p,pr:p?Math.round(40+rnd()*50):Math.round(rnd()*20),tx:Math.round(24+rnd()*6),tn:Math.round(10+rnd()*5),wx:Math.round(12+rnd()*25)}});
@@ -1108,12 +1121,18 @@ var SH=null;
 async function shFetch(){const r=await fetch('https://api.github.com/gists/'+SHQ,{headers:{Accept:'application/vnd.github+json'}});if(!r.ok)throw new Error(r.status===404?'الرابط غير صحيح أو انحذفت الرحلة':'تعذّر الاتصال');
  const g=await r.json(),f=g.files&&g.files['barr-trip.json'];if(!f)throw new Error('الرابط غير صحيح');return JSON.parse(f.truncated?await(await fetch(f.raw_url)).text():f.content)}
 async function shOpen(G,ph){const pk=await phoneKey(ph,ub64(G.s));for(const w of G.w){try{const x=await decS(pk,w);const key=await rawKey(x.k);return{me:x.n,key,data:await decS(key,G.d)}}catch(_){}}return null}
-function shLoginView(msg){head('رحلة خاصة','دروب النعيمي',false);P.innerHTML=`<div class="hero"><p style="margin:0"><b>🔒 هذي رحلة خاصة</b><br>اكتب رقم جوالك عشان تفتحها. ما تنفتح إلا للأعضاء اللي أضافهم صاحب الرحلة.</p></div>
- <label class="f"><span class="note">رقم الجوال</span><input id="shPhone" inputmode="tel" dir="ltr" placeholder="05xxxxxxxx" autocomplete="tel"></label>${msg?`<p class="warn">${esc(msg)}</p>`:''}<button class="btn pri" data-act="shLogin">افتح الرحلة</button>`}
-async function shLogin(btn){const ph=normPhone($('#shPhone').value);if(ph.length<8){toast('اكتب رقم الجوال كامل');return}btn.disabled=true;btn.textContent='أتحقق…';
- try{const G=SH&&SH.G||await shFetch();const o=await shOpen(G,ph);if(!o){btn.disabled=false;btn.textContent='افتح الرحلة';shLoginView('هذا الرقم مو ضمن أعضاء الرحلة');return}
-  try{localStorage.setItem('barr.sh.'+SHQ,ph)}catch(_){}await shApply(G,o)}catch(e){btn.disabled=false;btn.textContent='افتح الرحلة';toast(e.message||'خطأ')}}
-async function shApply(G,o){const d=o.data;SH={G,me:o.me,key:o.key,data:d};
+function shLoginView(msg){document.body.classList.add('locked');head('دعوة لرحلة','دروب النعيمي',false);
+ P.innerHTML=`<div class="invite"><img src="icon-512.png" alt="شعار دروب النعيمي">
+ <h2>أنت مدعو لخوض مغامرة<br>مع دروب النعيمي 🏜️</h2>
+ <p>فياض مربّعة، ودروب برّية، وسوالف حول النار…<br>مقعدك محجوز في الرحلة، بس تأكد إنك من الربع.</p>
+ <label class="f"><span>اكتب رقم جوالك عشان تنفتح لك الرحلة</span><input id="shPhone" inputmode="tel" dir="ltr" placeholder="05xxxxxxxx" autocomplete="tel"></label>
+ ${msg?`<p class="warn">${esc(msg)}</p>`:''}<button class="btn pri" data-act="shLogin">يلا نبدأ المغامرة</button>
+ <small>🔒 الرحلة خاصة وما تنفتح إلا لأرقام الأعضاء اللي أضافهم صاحبها</small></div>`;
+ const i=$('#shPhone');if(i)i.addEventListener('keydown',e=>{if(e.key==='Enter')$('[data-act=shLogin]').click()})}
+async function shLogin(btn){const ph=normPhone($('#shPhone').value);if(ph.length<8){toast('اكتب رقم الجوال كامل');return}btn.disabled=true;btn.textContent='أتحقق من الدعوة…';
+ try{const G=SH&&SH.G||await shFetch();const o=await shOpen(G,ph);if(!o){shLoginView('هذا الرقم مو ضمن أعضاء الرحلة — تأكد منه أو كلّم صاحب الرحلة');return}
+  try{localStorage.setItem('barr.sh.'+SHQ,ph)}catch(_){}await shApply(G,o)}catch(e){btn.disabled=false;btn.textContent='يلا نبدأ المغامرة';toast(e.message||'خطأ')}}
+async function shApply(G,o){document.body.classList.remove('locked');setTimeout(()=>map.invalidateSize(),60);const d=o.data;SH={G,me:o.me,key:o.key,data:d};
  D.sites=d.sites.map(s=>({id:s.id,name:s.name,lat:s.lat,lng:s.lng,region:s.region,access:s.access,approx:s.approx,permit:false,family:true}));
  D.reports=[];for(const s of d.sites){if(!s.date)continue;let photos=[];if(s.ph){const pid='shp-'+s.id;try{await phPut(pid,s.ph);photos=[pid]}catch(_){}}D.reports.push({id:'shr-'+s.id,siteId:s.id,status:s.st,date:s.date,source:s.src,text:s.text,link:'',photos})}
  const t=d.trip;t.id='shared';t.shared=true;t.stops.forEach((s,i)=>s.id='sh'+i);D.trips=[t];D.layers=[];S.filter='all';S.city='';
@@ -1142,7 +1161,7 @@ async function sendReq(btn){const t=tripById('shared'),text=($('#rqText').value|
  if(pv&&!c){toast('ما قدرت أقرأ الإحداثيات');return}if(!text&&!c){toast('اكتب طلبك أو حط نقطة');return}
  const q={rid:uid(),from:SH.me,text,pt:c?[+c[0],+c[1]]:null,after:+$('#rqAfter').value,at:Date.now()};btn.disabled=true;btn.textContent='أرسل…';
  try{await shPost(q,true);const mine=shMine();q.sent=Date.now();mine.push(q);shSaveMine(mine);toast('وصل طلبك لصاحب الرحلة ✓');vSharedTrip(t)}catch(e){btn.disabled=false;btn.textContent='أرسل الطلب لصاحب الرحلة';toast('ما وصل الطلب — تأكد من الإنترنت')}}
-if(SHARED){document.body.classList.add('shared');setTimeout(async()=>{try{const G=await shFetch();SH={G};const ph=localStorage.getItem('barr.sh.'+SHQ);const o=ph?await shOpen(G,ph):null;if(o)await shApply(G,o);else shLoginView()}catch(e){shLoginView(e.message)}},200)}
+if(SHARED){document.body.classList.add('shared','locked');setTimeout(async()=>{try{const G=await shFetch();SH={G};const ph=localStorage.getItem('barr.sh.'+SHQ);const o=ph?await shOpen(G,ph):null;if(o)await shApply(G,o);else shLoginView()}catch(e){shLoginView(e.message)}},200)}
 /* ---- feed: data.json next to the app (GitHub Pages) ---- */
 (async()=>{if(IN_FRAME||SHARED||!/^https?:$/.test(location.protocol))return;try{const r=await fetch('data.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();
  D.feedHash=D.feedHash||{};let n=0;const hsh=x=>{const t=JSON.stringify(x);let h=0;for(let i=0;i<t.length;i++)h=(h*31+t.charCodeAt(i))|0;return h};
