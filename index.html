@@ -1124,7 +1124,7 @@ async function shOpen(G,ph){const pk=await phoneKey(ph,ub64(G.s));for(const w of
 function shLoginView(msg){document.body.classList.add('locked');head('دعوة لرحلة','دروب النعيمي',false);
  P.innerHTML=`<div class="invite"><img src="icon-512.png" alt="شعار دروب النعيمي">
  <h2>أنت مدعو لخوض مغامرة<br>مع دروب النعيمي 🏜️</h2>
- <p>فياض مربّعة، ودروب برّية، وسوالف حول النار…<br>مقعدك محجوز في الرحلة، بس تأكد إنك من الربع.</p>
+ <p>فياض مربّعة ودروب برّية تنتظرك…<br>مكانك محجوز في الرحلة، أكّد رقمك وانطلق.</p>
  <label class="f"><span>اكتب رقم جوالك عشان تنفتح لك الرحلة</span><input id="shPhone" inputmode="tel" dir="ltr" placeholder="05xxxxxxxx" autocomplete="tel"></label>
  ${msg?`<p class="warn">${esc(msg)}</p>`:''}<button class="btn pri" data-act="shLogin">يلا نبدأ المغامرة</button>
  <small>🔒 الرحلة خاصة وما تنفتح إلا لأرقام الأعضاء اللي أضافهم صاحبها</small></div>`;
