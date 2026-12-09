@@ -96,6 +96,7 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
 .rain{font-size:12.5px;font-weight:600;padding:2px 9px;border-radius:99px;background:light-dark(#e4eef9,#16263a);color:var(--blue);white-space:nowrap}
 .pit{display:flex;gap:6px;align-items:center}.pit input{flex:2;min-width:0;min-height:40px}.pit .pq{flex:1}.pit .catSel{flex:none;width:58px;min-height:40px;padding:0 2px}.pit .pw{flex:1.3;min-width:0;min-height:40px}
 .resb{display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;border:1px solid var(--rc);border-inline-start:5px solid var(--rc);background:color-mix(in srgb,var(--rc) 9%,var(--card));border-radius:12px;padding:8px 12px;font:inherit;font-size:14px;color:inherit;cursor:pointer;text-align:start}.resb b{color:var(--rc);font-size:12.5px;white-space:nowrap}.rl{margin:0;padding-inline-start:20px;line-height:1.8;font-size:14.5px}.rl.ban li::marker{content:'⛔ '}
+.undo{display:flex;gap:8px;justify-content:flex-end}.psw{position:relative}.psw>input{width:100%}.psr{position:absolute;inset-inline:0;top:100%;z-index:50;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.18);max-height:320px;overflow:auto;margin-top:4px}.psi{display:grid;gap:2px;width:100%;text-align:start;padding:9px 12px;border:0;border-bottom:1px solid var(--line);background:none;font:inherit;color:inherit;cursor:pointer}.psi:hover,.psi:focus{background:color-mix(in srgb,#e19f4c 14%,transparent)}.psi .note{font-size:12.5px}.sedit{display:grid;gap:8px;padding:10px;border:1px dashed var(--line);border-radius:12px;background:color-mix(in srgb,#e19f4c 6%,var(--card))}
 .pitems{display:grid;gap:6px}.smeals{display:grid;gap:6px}.smeals .pit input{min-height:38px}.smeals .pit .pw{flex:1}.pm{gap:8px}.pg{border:1px solid var(--line);border-radius:12px;padding:6px;background:var(--card)}
 .pcat{display:grid;gap:4px}.pch{font-weight:700;font-size:14.5px;margin-top:6px}.pli{display:flex;align-items:center;gap:10px;padding:8px 10px;border:1px solid var(--line);border-radius:12px;background:var(--card)}.pli input{width:22px;height:22px;flex:none;accent-color:#e19f4c}.pli .pn{flex:1;min-width:0}.pli.ok .pn b{text-decoration:line-through;opacity:.55}.pdot{color:#e19f4c;font-weight:700}
 .sec{font-size:15px;font-weight:700;margin-top:4px;display:flex;align-items:center;justify-content:space-between;gap:8px}
@@ -325,7 +326,7 @@ const SHQ=new URLSearchParams(location.search).get('t'),SHARED=!!SHQ;
 try{D=JSON.parse(localStorage.getItem(LS))}catch(_){D=null}
 if(!D||!Array.isArray(D.sites))D=JSON.parse(JSON.stringify(SEED));
 let canStore=true;
-function save(){if(SHARED)return;try{syncTrack()}catch(_){}try{shareSchedule()}catch(_){}try{localStorage.setItem(LS,JSON.stringify(D))}catch(_){if(canStore){canStore=false;toast('الحفظ في الجهاز غير متاح — صدّر نسخة احتياطية')}}}
+function save(){if(SHARED)return;try{undoTrack()}catch(_){}try{syncTrack()}catch(_){}try{shareSchedule()}catch(_){}try{localStorage.setItem(LS,JSON.stringify(D))}catch(_){if(canStore){canStore=false;toast('الحفظ في الجهاز غير متاح — صدّر نسخة احتياطية')}}}
 save();
 const siteById=id=>D.sites.find(s=>s.id===id);
 const tripById=id=>D.trips.find(t=>t.id===id);
@@ -531,7 +532,7 @@ function plan(t){const rows=[],days=[];let day=1,tm=toMin(t.start);const vo=+t.v
   if(s.role==='night'&&i>0&&i<t.stops.length-1){cur.night=s.name;days.push(cur);day++;cur={day,road:0,off:0,warn:[]};tm=toMin(t.next);dep=tm}
   else{if(i<t.stops.length-1)tm+=(+s.stay||0);dep=tm}
   rows.push({leg,arr,dep,day:d0})});
- days.push(cur);days.forEach(d=>{const l=t.stops[t.stops.length-1];d.sunset=fmt(sunset(addDays(t.date,d.day-1),l.lat,l.lng))});return{rows,days,pending}}
+ days.push(cur);days.forEach(d=>{const l=t.stops[t.stops.length-1]||{lat:24.71,lng:46.68};d.sunset=fmt(sunset(addDays(t.date,d.day-1),l.lat,l.lng))});return{rows,days,pending}}
 function drawTrip(){tripLayer.clearLayers();if(S.view!=='trip')return;const t=tripById(S.id);if(!t)return;const p=plan(t);
  t.stops.forEach((s,i)=>{if(i>0){const a=t.stops[i-1],lg=p.rows[i].leg;let pts=lg.geo&&lg.geo.length?lg.geo:[[a.lat,a.lng],...(s.path||[]).map(q=>[q.lat,q.lng]),[s.lat,s.lng]];
    L.polyline(pts,{color:'#fff',weight:7,opacity:.7}).addTo(tripLayer);L.polyline(pts,{color:'#c2410c',weight:4,dashArray:lg.off?'9 8':lg.est?'2 7':null}).addTo(tripLayer);
@@ -548,7 +549,7 @@ function tab(t){qClose();S.tab=t;hist.length=0;document.querySelectorAll('nav bu
  if(t==='add'){S.form={status:'spring',date:today()}}go(t,null,false);if(t==='weather')loadWeather()}
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{if(S.mode)setMode(null);tab(b.dataset.tab)});
 
-function setMode(m,arg=null){S.mode=m;S.arg=arg;const txt={pick:'اضغط على مكان الروضة في الخريطة',addStop:'اضغط على الخريطة أو على روضة لإضافتها للرحلة',draw:'ارسم الطريق البرّي: اضغط على الخريطة بالترتيب',move:'اضغط على المكان الصحيح للروضة'}[m];
+function setMode(m,arg=null){S.mode=m;S.arg=arg;const txt={pick:'اضغط على مكان الروضة في الخريطة',addStop:'اضغط على الخريطة أو على روضة لإضافتها للرحلة',draw:'ارسم الطريق البرّي: اضغط على الخريطة بالترتيب',move:'اضغط على المكان الصحيح للروضة',moveStop:'اضغط على المكان الجديد للنقطة'}[m];
  $('#banner').classList.toggle('on',!!m);$('#bText').textContent=txt||'';$('#bUndo').style.display=(m==='draw'||m==='addStop')?'':'none';
  $('#map').style.cursor=m?'crosshair':'';if(m&&isMobile()&&$('#app').classList.contains('full')===false){$('#app').classList.add('full');setTimeout(()=>map.invalidateSize(),60)}
  if(!m&&isMobile()){$('#app').classList.remove('full');setTimeout(()=>map.invalidateSize(),60)}drawTrip()}
@@ -573,6 +574,7 @@ function onMapTap(ll){const lat=+ll.lat.toFixed(6),lng=+ll.lng.toFixed(6);
  if(!S.mode)qClose();
  if(S.mode==='pick'){S.form.coords=lat+', '+lng;setMode(null);render();toast('تم تحديد الموقع');return}
  if(S.mode==='move'){const s=siteById(S.arg);setMode(null);if(s){s.lat=lat;s.lng=lng;s.approx=false;save();drawSites();render();toast('تم تعديل الموقع')}return}
+ if(S.mode==='moveStop'){const t=tripById(S.id),s=t&&t.stops.find(x=>x.id===S.arg);setMode(null);if(s){const i=t.stops.indexOf(s);s.lat=lat;s.lng=lng;s.siteId=null;s.path=[];s.viaTracks=false;if(t.stops[i+1])t.stops[i+1].path=[];save();render();drawTrip();toast('تم نقل «'+s.name+'»')}return}
  if(S.mode==='addStop'){const t=tripById(S.id);addStop(mkStop('نقطة '+(t.stops.length+1),lat,lng));return}
  if(S.mode==='draw'){const t=tripById(S.id);const s=t&&t.stops.find(x=>x.id===S.arg);if(s){s.path.push({lat,lng});save();drawTrip()}return}}
 function addStop(st){const t=tripById(S.id);if(!t)return;const l=t.stops[t.stops.length-1];if(l&&hav(l,st)<25&&st.siteId)st.mode='off';t.stops.push(st);save();drawTrip();render();toast('أُضيفت: '+st.name)}
@@ -580,7 +582,9 @@ function addStop(st){const t=tripById(S.id);if(!t)return;const l=t.stops[t.stops
 /* ================= views ================= */
 const P=$('#panel');
 function head(title,sub,showBack){$('#title').textContent=title;const lg=$('#logo');if(lg)lg.classList.toggle('on',!showBack&&title==='دروب أبو خالد');$('#subtitle').textContent=sub||'';$('#back').classList.toggle('on',!!showBack)}
-function render(){if(SHARED&&!(SH&&SH.data)){if(SH&&SH.G&&!$('#shPhone'))shLoginView();return}setTimeout(fillThumbs,0);const v=S.view;
+function render(){const ae=document.activeElement,keep=ae&&ae.dataset&&ae.dataset.ps&&P.contains(ae)?{ps:ae.dataset.ps,v:ae.value,s:ae.selectionStart,typing:ae.dataset.typing}:null;renderInner();
+ if(keep){const el=P.querySelector(`[data-ps="${CSS.escape(keep.ps)}"]`);if(el){el.value=keep.v;if(keep.typing)el.dataset.typing="1";el.focus();try{el.setSelectionRange(keep.s,keep.s)}catch(_){}if(keep.typing&&keep.v.trim().length>=2)psRun(el)}}}
+function renderInner(){if(SHARED&&!(SH&&SH.data)){if(SH&&SH.G&&!$('#shPhone'))shLoginView();return}setTimeout(fillThumbs,0);const v=S.view;
  if(v==='sites')vSites();else if(v==='site')vSite();else if(v==='weather')vWeather();else if(v==='trips')vTrips();else if(v==='trip')vTrip();else if(v==='add')vAdd();else if(v==='report')vReport();else if(v==='pickSite')vPickSite();else if(v==='backup')vBackup();else if(v==='spring')vSpring();else if(v==='layers')vLayers();else if(v==='offline')vOffline();else if(v==='export')vExport();else if(v==='prep')vPrep();else if(v==='reserve')vReserve()}
 function vSpring(){head('وضع الربيع','صور أقمار صناعية حسب التاريخ',true);
  const qb=[[14,'قبل أسبوعين'],[30,'قبل شهر'],[60,'قبل شهرين'],[365,'قبل سنة']];
@@ -725,17 +729,18 @@ function vTrips(){head('رحلاتي','خطط رحلتك واحسب أوقاته
  P.innerHTML=`<button class="btn org" data-act="newTrip">+ رحلة جديدة</button>
  ${D.trips.length?D.trips.map(t=>{const p=plan(t);let k=0;p.days.forEach(d=>k+=d.road+d.off);return`<button class="card" data-act="openTrip" data-id="${esc(t.id)}"><span class="t">${esc(t.name)}${(t.requests||[]).filter(r=>r.status==='pending').length?` <span class="tag" style="background:#c2410c">${(t.requests||[]).filter(r=>r.status==='pending').length} طلب تعديل</span>`:''}${(t.members||[]).length?` <span class="note">👥 ${t.members.length}</span>`:''}</span><span class="m"><span>${esc(t.date)}</span><span>${t.stops.length} نقاط</span><span>${k.toFixed(0)} كم</span><span>${p.days.length>1?p.days.length+' أيام':'يوم واحد'}</span></span></button>`}).join(''):'<div class="empty">ما عندك رحلات بعد</div>'}`}
 
-function vTrip(){const t=tripById(S.id);if(!t){back();return}if(t.shared)return vSharedTrip(t);S.lastTrip=t.id;head(t.name,'',true);const p=plan(t);const last=t.stops.length-1;
+function vTrip(){const t=tripById(S.id);if(!t){back();return}if(t.shared)return vSharedTrip(t);S.lastTrip=t.id;if(UNDO.id!==t.id)undoReset(t);head(t.name,'',true);const p=plan(t);const last=t.stops.length-1;
  let km=0,ko=0;p.days.forEach(d=>{km+=d.road;ko+=d.off});
- P.innerHTML=`<label class="f">اسم الرحلة<input data-tf="name" value="${esc(t.name)}"></label>
+ P.innerHTML=`${undoBar()}${t.stops.length?'':startPicker(t)}<label class="f">اسم الرحلة<input data-tf="name" value="${esc(t.name)}"></label>
  <div class="grid3"><label class="f">التاريخ<input type="date" data-tf="date" value="${esc(t.date)}"></label><label class="f">الانطلاق<input type="time" data-tf="start" value="${esc(t.start)}"></label><label class="f">اليوم التالي<input type="time" data-tf="next" value="${esc(t.next)}"></label></div>
  <div class="sum"><div class="row" style="justify-content:space-between"><span class="big">${(km+ko).toFixed(0)} كم</span><span class="note">إسفلت ${km.toFixed(0)} · برّي ${ko.toFixed(0)}<br>${p.days.length>1?p.days.length+' أيام':'يوم واحد'} · الوصول ${t.stops.length>1?fmt(p.rows[last].arr):'—'}</span></div>
   ${p.days.map(d=>`<div class="note">اليوم ${d.day}: الغروب ${d.sunset}${d.night?' · المبيت في '+esc(d.night):''}</div>${d.warn.map(w=>`<p class="warn">⚠ ${esc(w)}</p>`).join('')}`).join('')}
   ${p.pending?'<p class="note">جاري حساب طرق الإسفلت…</p>':''}</div>
  ${p.rows.some((w,i)=>i&&w.leg.best&&w.leg.best!==t.stops[i].mode&&!(t.stops[i].path||[]).length)?'<button class="btn" data-act="applyBest">طبّق كل اقتراحات الطريق الأسرع</button>':''}
- <div class="sec">النقاط<span class="note">اضغط على النوع لتغييره</span></div>
+ <div class="sec">النقاط<span class="note">اكتب الاسم وتطلع لك اقتراحات · ✏️ للتعديل</span></div>
  ${t.stops.map((s,i)=>{const w=p.rows[i];return`${i>0?`<div class="leg ${w.leg.off?'off':''}">${w.leg.off?'برّي':'إسفلت'} · ${w.leg.km.toFixed(0)} كم · ${Math.round(w.leg.min/5)*5} د${w.leg.est?' (تقدير)':''}${w.leg.ex>0.5?` · منها ${w.leg.ex.toFixed(1)} كم برّي للوصول`:''}${(s.path||[]).length?' · مسار مرسوم':''}${w.leg.best&&w.leg.best!==s.mode&&!(s.path||[]).length?` <button class="btn sm" data-sa="mode" data-v="${w.leg.best}" style="min-height:30px;padding:2px 8px">الأسرع: ${w.leg.best==='off'?'برّي':'إسفلت'} ${Math.round(w.leg.alt.min/5)*5} د — طبّق</button>`:''}</div>`:''}
-  <div class="stop" data-i="${i}"><div class="h"><span class="num">${i+1}</span><input class="nm" data-sf="name" value="${esc(s.name)}" aria-label="اسم النقطة"></div>
+  <div class="stop" data-i="${i}"><div class="h"><span class="num">${i+1}</span><div class="psw" style="flex:1;min-width:0"><input class="nm" data-sf="name" data-ps="stop:${esc(s.id)}" value="${esc(s.name)}" aria-label="اسم النقطة" autocomplete="off"><div class="psr" hidden></div></div><button class="btn sm ghost" data-sa="edit" aria-label="تعديل النقطة" aria-pressed="${S.editStop===s.id}">✏️</button></div>
+  ${S.editStop===s.id?stopEditor(t,s,i):(s.note?`<div class="note">📝 ${esc(s.note)}</div>`:'')}
   <div class="tm">${i===0?`<span>الانطلاق <b>${fmt(w.dep)}</b></span>`:`<span>الوصول <b>${fmt(w.arr)}</b></span>${i<last?(s.role==='night'?`<span>المبيت، والانطلاق <b>${fmt(w.dep)}</b></span>`:`<span>المغادرة <b>${fmt(w.dep)}</b></span>`):''}`}<span>اليوم ${w.day}</span></div>
   ${i>0?`<div class="seg"><button data-sa="mode" data-v="road" aria-pressed="${s.mode==='road'}">الوصول بالإسفلت</button><button data-sa="mode" data-v="off" aria-pressed="${s.mode==='off'}">الوصول برّي</button></div>`:''}
   ${i>0&&i<last?`<div class="seg">${Object.entries(ROLES).map(([k,v])=>`<button data-sa="role" data-v="${k}" aria-pressed="${s.role===k}">${v}</button>`).join('')}</div>`:''}
@@ -744,6 +749,7 @@ function vTrip(){const t=tripById(S.id);if(!t){back();return}if(t.shared)return 
   <div class="row">${i>0&&i<last&&s.role!=='night'?`<label class="note" style="display:flex;align-items:center;gap:6px">المدة<input type="number" min="0" step="5" data-sf="stay" value="${+s.stay||0}">دقيقة</label>`:''}
    ${i>0&&s.mode==='off'?`<button class="btn sm org" data-sa="trk">🟧 ${s.viaTracks?'أعد الاقتراح':'اقترح عبر الدروب'}</button><button class="btn sm" data-sa="draw">${(s.path||[]).length?'عدّل الرسم':'ارسم بيدك'}</button>`:''}
    <span style="flex:1"></span><button class="btn sm" data-sa="up" ${i===0?'disabled':''} aria-label="لفوق">↑</button><button class="btn sm" data-sa="dn" ${i===last?'disabled':''} aria-label="لتحت">↓</button><button class="btn sm danger" data-sa="rm" aria-label="حذف">✕</button></div></div>`}).join('')}
+ ${t.stops.length?psBox('add','🔎 + أضف نقطة: اكتب اسم مدينة أو فيضة…'):''}
  <div class="acts"><button class="btn org" data-act="pickSiteStop">+ روضة من فياضي</button><button class="btn" data-act="mapStop">+ نقطة من الخريطة</button></div>
  <div class="row" style="flex-wrap:nowrap"><input id="coordStop" dir="ltr" placeholder="25.1852, 45.4646 أو رابط قوقل" style="flex:1;width:100%;min-height:46px"><button class="btn" data-act="coordStop">+ إحداثية</button></div>
  <div class="sec">على الطريق</div><button class="btn" data-act="pois">محطات البنزين والمياه على طريقي</button>${S.poiMsg?`<p class="note">${esc(S.poiMsg)}</p>`:''}${poiList(t)}
@@ -931,7 +937,7 @@ async function stopTrk(t,i,btn){const s=t.stops[i],a=t.stops[i-1];if(btn){btn.di
  const r=await trackRoute(a,s);if(btn){btn.disabled=false}
  if(!r||r.onKm<.3){toast('ما فيه دروب تخدم هذا المقطع — خله خط مباشر أو ارسمه بيدك');vTrip();return}
  s.path=r.pts;s.mode='off';s.viaTracks=true;save();vTrip();drawTrip();toast(`طريق برّي ${r.tot.toFixed(1)} كم، منها ${r.onKm.toFixed(1)} كم على الدروب والردميات`)}
-function stopAct(b){const t=tripById(S.id);const i=+b.closest('[data-i]').dataset.i,s=t.stops[i],a=b.dataset.sa,v=b.dataset.v;const clr=j=>{if(t.stops[j])t.stops[j].path=[]};
+function stopAct(b){if(stopExtra(b))return;const t=tripById(S.id);const i=+b.closest('[data-i]').dataset.i,s=t.stops[i],a=b.dataset.sa,v=b.dataset.v;const clr=j=>{if(t.stops[j])t.stops[j].path=[]};
  if(a==='trk'){stopTrk(t,i,b);return}
  if(a==='mode'){s.mode=v;if(v==='off'&&!(s.path||[]).length&&i>0){save();stopTrk(t,i,null);return}}
  else if(a==='role'){s.role=v;if(v==='lunch'&&(+s.stay||0)<45)s.stay=60}
@@ -940,7 +946,7 @@ function stopAct(b){const t=tripById(S.id);const i=+b.closest('[data-i]').datase
  else if(a==='rm'){t.stops.splice(i,1);clr(i)}
  else if(a==='draw'){s.viaTracks=false;setMode('draw',s.id);const pts=[t.stops[i-1],...s.path,s];map.fitBounds(L.latLngBounds(pts.map(q=>[q.lat,q.lng])),{padding:[50,50]})}
  save();vTrip();drawTrip()}
-function newTrip(){const t={id:uid(),name:'رحلة '+(D.trips.length+1),date:addDays(today(),1),start:'08:00',next:'07:30',vo:25,stops:[mkStop('الرياض',24.7136,46.6753)]};t.stops[0].stay=0;D.trips.push(t);save();return t}
+function newTrip(){const t={id:uid(),name:'رحلة '+(D.trips.length+1),date:addDays(today(),1),start:'08:00',next:'07:30',vo:25,stops:[]};D.trips.push(t);save();return t}
 function optimize(){const t=tripById(S.id);if(!t||t.stops.length<4)return;const first=t.stops[0],last=t.stops[t.stops.length-1],mid=t.stops.slice(1,-1);
  const cost=q=>{let c=0,p=first;for(const s of q){c+=hav(p,s);p=s}return c+hav(p,last)};let best=mid.slice(),bc=cost(best);
  if(mid.length<=8){const perm=(arr,k)=>{if(k===arr.length){const c=cost(arr);if(c<bc-1e-9){bc=c;best=arr.slice()}return}for(let i=k;i<arr.length;i++){[arr[k],arr[i]]=[arr[i],arr[k]];perm(arr,k+1);[arr[k],arr[i]]=[arr[i],arr[k]]}};perm(mid.slice(),0)}
@@ -1089,6 +1095,59 @@ async function syncConnect(t){const old=syncCfg();syncSetCfg({tok:t});SY.err='';
 SY.ready=true;window.barrSync=syncRun;
 if(syncTok()){setTimeout(()=>syncRun(false),1500);window.addEventListener('online',()=>syncRun(false));
  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&Date.now()-(syncCfg().at||0)>60000)syncRun(false)})}
+/* ---- trip undo/redo ---- */
+var UNDO={id:null,stack:[],redo:[],last:null,busy:false};
+function undoReset(t){UNDO.id=t.id;UNDO.stack=[];UNDO.redo=[];UNDO.last=JSON.stringify(t)}
+function undoTrack(){if(!UNDO.id||UNDO.busy)return;const t=tripById(UNDO.id);if(!t)return;const cur=JSON.stringify(t);if(cur===UNDO.last)return;UNDO.stack.push(UNDO.last);if(UNDO.stack.length>50)UNDO.stack.shift();UNDO.redo=[];UNDO.last=cur}
+function undoApply(dir){const t=tripById(UNDO.id);if(!t)return;const from=dir<0?UNDO.stack:UNDO.redo,to=dir<0?UNDO.redo:UNDO.stack;if(!from.length)return;to.push(JSON.stringify(t));const snap=JSON.parse(from.pop());
+ for(const k of Object.keys(t))delete t[k];Object.assign(t,snap);UNDO.last=JSON.stringify(t);UNDO.busy=true;save();UNDO.busy=false;S.editStop=null;render();drawTrip();toast(dir<0?'↶ تراجعت عن آخر تعديل':'↷ رجّعت التعديل')}
+function undoBar(){return`<div class="undo"><button class="btn sm" data-tu="-1" ${UNDO.stack.length?'':'disabled'}>↶ تراجع${UNDO.stack.length?` <span class="note">${UNDO.stack.length}</span>`:''}</button><button class="btn sm" data-tu="1" ${UNDO.redo.length?'':'disabled'}>↷ إعادة</button></div>`}
+P.addEventListener('click',e=>{const b=e.target.closest('[data-tu]');if(b)undoApply(+b.dataset.tu)});
+/* ---- place search: my sites + desert names + towns + online ---- */
+var PS={names:null,loading:null,res:[],seq:0,tm:null};
+const PST={S:'⭐ من فياضي',C:'🏙️ مدينة',V:'🏘️ قرية / هجرة',F:'🟩 فيضة / روضة',Q:'🟩 قاع / روضة',L:'📍 موقع',R:'〰️ شعيب / وادي',P:'⛰️ جبل / قمة',B:'💧 بئر',W:'💧 ماء',D:'سد',K:'فوهة',T:'🏙️ بلدة',O:'🌐 من الخرائط'};
+function psLoad(){if(PS.names)return Promise.resolve(PS.names);if(!PS.loading)PS.loading=fetch('names.json').then(r=>r.json()).then(j=>{for(const x of j)x[4]=nrm(x[0]);PS.names=j;return j}).catch(()=>(PS.loading=null,[]));return PS.loading}
+function psRef(){const t=tripById(S.id);const l=t&&t.stops.length?t.stops[t.stops.length-1]:null;if(l)return l;try{const c=map.getCenter();return{lat:c.lat,lng:c.lng}}catch(_){return{lat:24.71,lng:46.68}}}
+function psLocal(q){const n=nrm(q);if(!n)return[];const ref=psRef(),out=[];const sc=(name,t,lat,lng)=>{const nn=nrm(name);const i=nn.indexOf(n);if(i<0)return null;const d=hav(ref,{lat,lng});return(i===0?0:1)+(nn===n?-1:0)+({S:-3,C:-1,T:-1,V:0,F:0,Q:0}[t]??1)+Math.min(d,600)/150};
+ for(const s of D.sites){const v=sc(s.name,'S',s.lat,s.lng);if(v!=null)out.push({n:s.name,lat:s.lat,lng:s.lng,t:'S',id:s.id,v})}
+ for(const [nm,la,lo] of TOWNS){const v=sc(nm,'T',la,lo);if(v!=null&&!out.some(o=>o.n===nm))out.push({n:nm,lat:la,lng:lo,t:'T',v})}
+ if(PS.names)for(const x of PS.names){if(!x[4].includes(n))continue;const v=sc(x[0],x[3],x[1],x[2]);out.push({n:x[0],lat:x[1],lng:x[2],t:x[3],v})}
+ out.sort((a,b)=>a.v-b.v);const res=[];for(const o of out){if(res.some(r=>nrm(r.n)===nrm(o.n)&&hav(r,o)<8))continue;res.push(o);if(res.length>=8)break}return res}
+async function psOnline(q,seq){try{const r=await fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=5&countrycodes=sa&accept-language=ar&q='+encodeURIComponent(q));const j=await r.json();if(seq!==PS.seq)return[];return j.map(x=>({n:(x.name||x.display_name.split(',')[0]),sub:x.display_name.split(',').slice(1,3).join('،'),lat:+(+x.lat).toFixed(5),lng:+(+x.lon).toFixed(5),t:'O'}))}catch(_){return[]}}
+function psRender(box,list,loading){PS.res=list;box.innerHTML=list.length?list.map((r,k)=>`<button type="button" class="psi" data-psk="${k}"><b>${esc(r.n)}</b><span class="note">${esc(PST[r.t]||'')}${r.sub?' · '+esc(r.sub):''} · ${hav(psRef(),r).toFixed(0)} كم</span></button>`).join('')+(loading?'<div class="note" style="padding:6px 10px">أدور في الخرائط…</div>':''):`<div class="note" style="padding:8px 10px">${loading?'أدور…':'ما لقيت شي بهالاسم — جرّب اسم ثاني أو حط إحداثية'}</div>`;if(box.hidden){box.hidden=false;const w=box.closest('.psw');if(w&&!w.dataset.sc){w.dataset.sc=1;w.scrollIntoView({block:'start',behavior:'smooth'})}}}
+async function psRun(inp){const q=inp.value.trim(),box=inp.parentElement.querySelector('.psr')||inp.closest('.psw').querySelector('.psr');if(q.length<2){box.hidden=true;box.innerHTML='';return}
+ const seq=++PS.seq;if(!PS.names){psRender(box,psLocal(q),true);await psLoad();if(seq!==PS.seq)return}
+ const loc=psLocal(q);psRender(box,loc,q.length>=3);if(q.length<3)return;const on=await psOnline(q,seq);if(seq!==PS.seq)return;
+ const all=loc.concat(on.filter(o=>!loc.some(l=>nrm(l.n)===nrm(o.n)&&hav(l,o)<3)));psRender(box,all.slice(0,10),false)}
+function psPick(ctx,r){const t=tripById(S.id);if(!t)return;
+ if(ctx==='add'){addStop(mkStop(r.n,r.lat,r.lng,r.t==='S'?r.id:null));if(t.stops.length===1)t.stops[0].stay=0;save();return}
+ const s=t.stops.find(x=>x.id===ctx.slice(5));if(!s)return;const i=t.stops.indexOf(s);s.name=r.n;s.lat=+(+r.lat).toFixed(6);s.lng=+(+r.lng).toFixed(6);s.siteId=r.t==='S'?r.id:null;s.path=[];s.viaTracks=false;if(t.stops[i+1])t.stops[i+1].path=[];save();render();drawTrip();toast('تم تعديل «'+r.n+'» ومكانها')}
+P.addEventListener('input',e=>{const el=e.target;if(!el.dataset.ps)return;el.dataset.typing='1';clearTimeout(PS.tm);PS.tm=setTimeout(()=>psRun(el),220)});
+P.addEventListener('pointerdown',e=>{const b=e.target.closest('[data-psk]');if(!b)return;e.preventDefault();const w=b.closest('.psw'),inp=w&&w.querySelector('[data-ps]');const r=PS.res[+b.dataset.psk];if(!r||!inp)return;const ctx=inp.dataset.ps;inp.value='';w.querySelector('.psr').hidden=true;
+ if(ctx.startsWith('stop:')&&inp.dataset.sf){const t=tripById(S.id),s=t&&t.stops.find(x=>x.id===ctx.slice(5));if(s)s.name=r.n}psPick(ctx,r)});
+P.addEventListener('focusout',e=>{const el=e.target;if(!el.dataset||!el.dataset.ps)return;setTimeout(()=>{const w=el.closest('.psw');const bx=w&&w.querySelector('.psr');if(bx&&!w.contains(document.activeElement))bx.hidden=true},150)});
+function psBox(ctx,ph,attrs=''){return`<div class="psw"><input data-ps="${esc(ctx)}" placeholder="${esc(ph)}" autocomplete="off" enterkeyhint="search" ${attrs}><div class="psr" hidden></div></div>`}
+/* ---- stop editor ---- */
+function stopEditor(t,s,i){return`<div class="sedit">
+ <label class="f">معلومات / ملاحظات<textarea data-sf="note" rows="2" placeholder="مثال: المدخل من جهة الشرق، أرض صلبة…">${esc(s.note||'')}</textarea></label>
+ <div class="note">📍 الموقع الحالي: <span dir="ltr">${(+s.lat).toFixed(5)}, ${(+s.lng).toFixed(5)}</span> · <a href="https://www.google.com/maps?q=${s.lat},${s.lng}" target="_blank" rel="noopener">شوفه في قوقل</a></div>
+ ${psBox('stop:'+s.id,'🔎 ابحث عن مكان جديد لها (مدينة، فيضة…)')}
+ <div class="row" style="flex-wrap:nowrap"><input id="sc-${esc(s.id)}" dir="ltr" placeholder="إحداثية أو رابط قوقل" style="flex:1;min-width:0;min-height:42px"><button class="btn sm" data-sa="setc">حدّث</button></div>
+ <div class="row"><button class="btn sm" data-sa="mvmap">🗺️ حددها على الخريطة</button><button class="btn sm" data-sa="gps">📡 موقعي الحالي</button><span style="flex:1"></span><button class="btn sm pri" data-sa="edit">تم</button></div></div>`}
+function stopExtra(b){const t=tripById(S.id);const i=+b.closest('[data-i]').dataset.i,s=t.stops[i],a=b.dataset.sa;const mv=(lat,lng)=>{s.lat=+(+lat).toFixed(6);s.lng=+(+lng).toFixed(6);s.siteId=null;s.path=[];s.viaTracks=false;if(t.stops[i+1])t.stops[i+1].path=[];save();render();drawTrip()};
+ if(a==='edit'){S.editStop=S.editStop===s.id?null:s.id;render();return true}
+ if(a==='setc'){const c=coordsFrom($('#sc-'+s.id).value||'');if(!c){toast('ما فهمت الإحداثية — مثال: 25.1852, 45.4646');return true}mv(c[0],c[1]);toast('تم تحديث الموقع');return true}
+ if(a==='mvmap'){setMode('moveStop',s.id);map.setView([s.lat,s.lng],Math.max(map.getZoom(),11));return true}
+ if(a==='gps'){if(!navigator.geolocation){toast('الموقع غير متاح');return true}toast('أحدد موقعك…');navigator.geolocation.getCurrentPosition(p=>{mv(p.coords.latitude,p.coords.longitude);toast('تم — حطيتها على موقعك')},()=>toast('ما قدرت أحدد موقعك'),{enableHighAccuracy:true,timeout:15000});return true}
+ return false}
+function startPicker(t){const prev=D.trips.filter(x=>x!==t&&x.stops&&x.stops[0]).map(x=>x.stops[0]);const uniq=[];for(const s of prev)if(!uniq.some(u=>hav(u,s)<1))uniq.push(s);
+ return`<div class="hero"><p style="margin:0"><b>من وين بتنطلق؟</b><br><span class="note">ابحث عن مدينة أو مكان، أو استخدم موقعك.</span></p>
+ ${psBox('add','🔎 اكتب اسم المدينة أو المكان…')}
+ <div class="chips" style="flex-wrap:wrap"><button class="chip" data-act="gpsStart">📡 موقعي الحالي</button>${uniq.slice(0,4).map(s=>`<button class="chip" data-st="${esc(JSON.stringify([s.name,s.lat,s.lng]))}">${esc(s.name)}</button>`).join('')}</div></div>`}
+P.addEventListener('click',e=>{const b=e.target.closest('[data-st],[data-act=gpsStart]');if(!b||S.view!=='trip')return;const t=tripById(S.id);if(!t)return;
+ if(b.dataset.st){const [n,la,lo]=JSON.parse(b.dataset.st);psPick('add',{n,lat:la,lng:lo,t:'T'});return}
+ if(!navigator.geolocation){toast('الموقع غير متاح');return}toast('أحدد موقعك…');navigator.geolocation.getCurrentPosition(p=>psPick('add',{n:'موقعي',lat:p.coords.latitude,lng:p.coords.longitude,t:'T'}),()=>toast('ما قدرت أحدد موقعك'),{enableHighAccuracy:true,timeout:15000})});
+
 /* ---- reserves (المحميات) ---- */
 var RES_INFO={
  karr:{c:'#b45309',a:'هيئة تطوير محمية الملك عبدالعزيز الملكية',url:'https://karrda.gov.sa',badge:'تصريح دخول إلكتروني',
@@ -1320,6 +1379,7 @@ function vSharedTrip(t){const d=SH.data,p=plan(t),mine=shMine();head(t.name,'ر�
  P.innerHTML=`<div class="hero"><p style="margin:0">أهلًا <b>${esc(SH.me)}</b> 👋 هذي رحلة <b>${esc(d.owner)}</b> ${esc(t.date)} — الانطلاق ${esc(t.start)}. تقدر تشوف النقاط وتفاصيل الفياض، وتطلب تعديل.</p><p class="note" style="margin:0">الأعضاء: ${d.members.map(esc).join('، ')}</p></div>
  ${t.stops.map((s,i)=>{const w=p.rows[i];return`<div class="stop"><div class="h"><span class="num">${i+1}</span><b style="flex:1">${esc(s.name)}</b>${i>0&&i<t.stops.length-1&&ROLES[s.role]?`<span class="tag" style="background:#6d4c41">${esc(ROLES[s.role])}</span>`:''}</div>
   <div class="tm">${i===0?`<span>الانطلاق <b>${fmt(w.dep)}</b></span>`:`<span>الوصول <b>${fmt(w.arr)}</b></span>`}<span>اليوم ${w.day}</span>${i>0?`<span>${w.leg&&w.leg.off?'برّي':'إسفلت'} ${w.leg?w.leg.km.toFixed(0)+' كم':''}</span>`:''}</div>
+  ${s.note?`<div class="note">📝 ${esc(s.note)}</div>`:''}
   ${resBadge(s.lat,s.lng)}
   ${(t.meals||[]).filter(m=>m.stop===s.id).map(m=>`<div class="note">🍽️ ${esc(m.when||'وجبة')}${m.name?' — '+esc(m.name):''}${m.who?' · على '+esc(m.who):''}</div>`).join('')}
   ${s.siteId&&siteById(s.siteId)?`<button class="btn sm" data-act="shSite" data-id="${esc(s.siteId)}">تفاصيل ${esc(s.name)} ←</button>`:''}</div>`}).join('')}
