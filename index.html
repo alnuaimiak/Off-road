@@ -95,6 +95,7 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
 .tag{font-size:12.5px;font-weight:600;padding:2px 9px;border-radius:99px;color:#fff;white-space:nowrap}
 .rain{font-size:12.5px;font-weight:600;padding:2px 9px;border-radius:99px;background:light-dark(#e4eef9,#16263a);color:var(--blue);white-space:nowrap}
 .pit{display:flex;gap:6px;align-items:center}.pit input{flex:2;min-width:0;min-height:40px}.pit .pq{flex:1}.pit .catSel{flex:none;width:58px;min-height:40px;padding:0 2px}.pit .pw{flex:1.3;min-width:0;min-height:40px}
+.resb{display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;border:1px solid var(--rc);border-inline-start:5px solid var(--rc);background:color-mix(in srgb,var(--rc) 9%,var(--card));border-radius:12px;padding:8px 12px;font:inherit;font-size:14px;color:inherit;cursor:pointer;text-align:start}.resb b{color:var(--rc);font-size:12.5px;white-space:nowrap}.rl{margin:0;padding-inline-start:20px;line-height:1.8;font-size:14.5px}.rl.ban li::marker{content:'⛔ '}
 .pitems{display:grid;gap:6px}.smeals{display:grid;gap:6px}.smeals .pit input{min-height:38px}.smeals .pit .pw{flex:1}.pm{gap:8px}.pg{border:1px solid var(--line);border-radius:12px;padding:6px;background:var(--card)}
 .pcat{display:grid;gap:4px}.pch{font-weight:700;font-size:14.5px;margin-top:6px}.pli{display:flex;align-items:center;gap:10px;padding:8px 10px;border:1px solid var(--line);border-radius:12px;background:var(--card)}.pli input{width:22px;height:22px;flex:none;accent-color:#e19f4c}.pli .pn{flex:1;min-width:0}.pli.ok .pn b{text-decoration:line-through;opacity:.55}.pdot{color:#e19f4c;font-weight:700}
 .sec{font-size:15px;font-weight:700;margin-top:4px;display:flex;align-items:center;justify-content:space-between;gap:8px}
@@ -211,6 +212,7 @@ button.listHead .chev{font-size:18px;opacity:.7}
       <button data-ov="wadi">🟦 الشعبان والأودية</button>
       <button data-ov="names">🏷️ أسماء الأماكن والقمم</button>
       <button data-ov="water">💧 الآبار ومحطات الوقود</button>
+      <button data-ov="res">🛡️ المحميات واشتراطاتها</button>
       <button id="offMenu">حفظ الخرائط بدون إنترنت…</button>
       <button id="lyMenu" style="border-top:1px solid var(--line);border-radius:0 0 10px 10px">طبقات إضافية (مياه، بنزين)…</button>
     </div>
@@ -398,7 +400,7 @@ function drawSites(){siteLayer.clearLayers();const z=map.getZoom();renderMapFilt
   m.bindTooltip(esc(s.name)+(s.approx?' (تقريبي)':''),{permanent:z>=9||sel,direction:'top',offset:[0,-10],className:'lbl'});
   m.on('click',e=>{L.DomEvent.stopPropagation(e);onSiteTap(s.id)})}}
 map.on('zoomend',drawSites);
-map.on('click',async e=>{if(!S.mode&&typeof dsTap==='function'&&await dsTap(e.latlng))return;onMapTap(e.latlng)});
+map.on('click',async e=>{if(!S.mode&&typeof dsTap==='function'&&await dsTap(e.latlng))return;if(!S.mode&&typeof resTap==='function'&&resTap(e.latlng))return;onMapTap(e.latlng)});
 
 /* ---- radar (RainViewer) ---- */
 const radar={on:false,frames:[],i:0,layer:null,timer:0,host:''};
@@ -562,7 +564,7 @@ async function qCard(s){const c=$('#qCard'),st=stOf(s.id),r=latest(s.id);
  const txt=r&&r.text?r.text.split('\n').slice(1).join(' ').trim()||r.text:(s.access||'');
  c.innerHTML=`<button class="qx" aria-label="إغلاق">✕</button>${pid?`<img src="#" alt="صورة ${esc(s.name)}">`:''}<div class="qb"><h3>${esc(s.name)}</h3>
   <div class="row" style="gap:6px"><span class="tag" style="background:${ST[st].c}">${esc(ST[st].t)}</span>${r?`<span class="note" style="font-size:12px">${esc(agoTxt(ago(r.date)))}</span>`:''}${s.approx?'<span class="tag" style="background:#b7791f">تقريبي</span>':''}</div>
-  ${txt?`<p>${esc(txt)}</p>`:''}<div class="qa"><button class="btn pri" data-q="more">التفاصيل ↓</button><a class="btn" href="https://www.google.com/maps/dir/?api=1&destination=${s.lat},${s.lng}" target="_blank" rel="noopener">الاتجاهات</a></div></div>`;
+  ${txt?`<p>${esc(txt)}</p>`:''}${resBadge(s.lat,s.lng)}<div class="qa"><button class="btn pri" data-q="more">التفاصيل ↓</button><a class="btn" href="https://www.google.com/maps/dir/?api=1&destination=${s.lat},${s.lng}" target="_blank" rel="noopener">الاتجاهات</a></div></div>`;
  c.classList.add('on');
  c.querySelector('.qx').onclick=qClose;
  c.querySelector('[data-q="more"]').onclick=()=>{if($('#app').classList.contains('full')){$('#app').classList.remove('full');setTimeout(()=>map.invalidateSize(),60)}if(S.view!=='site'||S.id!==s.id)go('site',s.id);const P=$('#panel');P.scrollTop=0;P.scrollIntoView({behavior:'smooth',block:'start'})};
@@ -579,7 +581,7 @@ function addStop(st){const t=tripById(S.id);if(!t)return;const l=t.stops[t.stops
 const P=$('#panel');
 function head(title,sub,showBack){$('#title').textContent=title;const lg=$('#logo');if(lg)lg.classList.toggle('on',!showBack&&title==='دروب أبو خالد');$('#subtitle').textContent=sub||'';$('#back').classList.toggle('on',!!showBack)}
 function render(){if(SHARED&&!(SH&&SH.data)){if(SH&&SH.G&&!$('#shPhone'))shLoginView();return}setTimeout(fillThumbs,0);const v=S.view;
- if(v==='sites')vSites();else if(v==='site')vSite();else if(v==='weather')vWeather();else if(v==='trips')vTrips();else if(v==='trip')vTrip();else if(v==='add')vAdd();else if(v==='report')vReport();else if(v==='pickSite')vPickSite();else if(v==='backup')vBackup();else if(v==='spring')vSpring();else if(v==='layers')vLayers();else if(v==='offline')vOffline();else if(v==='export')vExport();else if(v==='prep')vPrep()}
+ if(v==='sites')vSites();else if(v==='site')vSite();else if(v==='weather')vWeather();else if(v==='trips')vTrips();else if(v==='trip')vTrip();else if(v==='add')vAdd();else if(v==='report')vReport();else if(v==='pickSite')vPickSite();else if(v==='backup')vBackup();else if(v==='spring')vSpring();else if(v==='layers')vLayers();else if(v==='offline')vOffline();else if(v==='export')vExport();else if(v==='prep')vPrep();else if(v==='reserve')vReserve()}
 function vSpring(){head('وضع الربيع','صور أقمار صناعية حسب التاريخ',true);
  const qb=[[14,'قبل أسبوعين'],[30,'قبل شهر'],[60,'قبل شهرين'],[365,'قبل سنة']];
  P.innerHTML=`<div class="hero"><p style="margin:0">قارن الروضة بين تاريخين: اسحب الخط في الخريطة يمين ويسار. الخضرة اللي تطلع في «بعد» وما كانت في «قبل» هي الربيع.</p></div>
@@ -660,7 +662,7 @@ function vExport(){const e=S.exp||{name:'',text:''};head('انسخ الملف',e
 
 function siteCard(s){const st=stOf(s.id),r=latest(s.id);return`<button class="card" data-act="open" data-id="${esc(s.id)}">
  <span class="t"><span class="dot" style="background:${ST[st].c}"></span>${esc(s.name)}</span>
- <span class="m"><span class="tag" style="background:${ST[st].c}">${esc(ST[st].t)}</span>${r?`<span>${esc(agoTxt(ago(r.date)))}</span>`:''}${s.approx?'<span class="tag" style="background:#b7791f">موقع تقريبي</span>':''}${s.permit?'<span>تحتاج تصريح</span>':''}${rainBadge(s)}</span><span class="m" style="font-size:12.5px">حول: ${esc(citiesOf(s).join('، '))}</span></button>`}
+ <span class="m"><span class="tag" style="background:${ST[st].c}">${esc(ST[st].t)}</span>${r?`<span>${esc(agoTxt(ago(r.date)))}</span>`:''}${s.approx?'<span class="tag" style="background:#b7791f">موقع تقريبي</span>':''}${s.permit?'<span>تحتاج تصريح</span>':''}${(r=>r?`<span class="tag" style="background:${RES_INFO[r.g].c}">🛡️ ${esc(r.n.replace(/ الملكية| الطبيعية/,''))}</span>`:'')(typeof resAt==='function'&&resAt(s.lat,s.lng))}${rainBadge(s)}</span><span class="m" style="font-size:12.5px">حول: ${esc(citiesOf(s).join('، '))}</span></button>`}
 function vSites(){head('دروب أبو خالد','فياض الربيع، الطقس، ورحلاتك');
  const q=nrm(S.q);let list=D.sites.filter(s=>(!q||nrm(s.name).includes(q)||nrm(s.region).includes(q))&&passF(s));
  list.sort((a,b)=>{const ra=latest(a.id),rb=latest(b.id);return(rb?rb.date:'')>(ra?ra.date:'')?1:(rb?rb.date:'')<(ra?ra.date:'')?-1:a.name.localeCompare(b.name,'ar')});
@@ -684,6 +686,7 @@ function vSite(){const s=siteById(S.id);if(!s){back();return}const st=stOf(s.id)
  P.innerHTML=`<div class="hero" style="background:color-mix(in srgb,${ST[st].c} 16%,var(--bg))">
   <div class="row"><span class="tag" style="background:${ST[st].c};font-size:14px;padding:4px 12px">${esc(ST[st].t)}</span>${r?`<span class="note">آخر تغطية ${esc(agoTxt(ago(r.date)))} · ${esc(r.date)}</span>`:''}</div>
   ${s.access?`<p style="margin:0">${esc(s.access)}</p>`:''}
+  ${resBadge(s.lat,s.lng)}
   ${s.approx?'<p class="warn" style="margin:0">⚠ الإحداثيات تقريبية — تأكد من المكان قبل تطلع. إذا عرفت مكانها، اضغط «عدّل مكانها».</p>':''}
   <div class="row">${s.approx?'<span class="tag" style="background:#b7791f">موقع تقريبي</span>':''}${s.permit?'<span class="tag" style="background:#a3420f">تحتاج تصريح</span>':''}${s.family?'<span class="tag" style="background:#6b5a46">تصلح للعوائل</span>':''}</div></div>
  <div class="acts">
@@ -736,6 +739,7 @@ function vTrip(){const t=tripById(S.id);if(!t){back();return}if(t.shared)return 
   <div class="tm">${i===0?`<span>الانطلاق <b>${fmt(w.dep)}</b></span>`:`<span>الوصول <b>${fmt(w.arr)}</b></span>${i<last?(s.role==='night'?`<span>المبيت، والانطلاق <b>${fmt(w.dep)}</b></span>`:`<span>المغادرة <b>${fmt(w.dep)}</b></span>`):''}`}<span>اليوم ${w.day}</span></div>
   ${i>0?`<div class="seg"><button data-sa="mode" data-v="road" aria-pressed="${s.mode==='road'}">الوصول بالإسفلت</button><button data-sa="mode" data-v="off" aria-pressed="${s.mode==='off'}">الوصول برّي</button></div>`:''}
   ${i>0&&i<last?`<div class="seg">${Object.entries(ROLES).map(([k,v])=>`<button data-sa="role" data-v="${k}" aria-pressed="${s.role===k}">${v}</button>`).join('')}</div>`:''}
+  ${i>0?resBadge(s.lat,s.lng):''}
   ${stopMeals(t,s)}
   <div class="row">${i>0&&i<last&&s.role!=='night'?`<label class="note" style="display:flex;align-items:center;gap:6px">المدة<input type="number" min="0" step="5" data-sf="stay" value="${+s.stay||0}">دقيقة</label>`:''}
    ${i>0&&s.mode==='off'?`<button class="btn sm org" data-sa="trk">🟧 ${s.viaTracks?'أعد الاقتراح':'اقترح عبر الدروب'}</button><button class="btn sm" data-sa="draw">${(s.path||[]).length?'عدّل الرسم':'ارسم بيدك'}</button>`:''}
@@ -1000,10 +1004,10 @@ async function dsDraw(tile,cd,r){const z=cd.z,W=dsW(z),ox=cd.x*256,oy=cd.y*256,M
   if(boxes.some(b=>!(bx[2]<b[0]||bx[0]>b[2]||bx[3]<b[1]||bx[1]>b[3])))continue;boxes.push(bx);g.strokeStyle=hc;g.lineWidth=3;g.strokeText(t,x,y);g.fillStyle=fc;g.fillText(t,x,y)}}
 OV.layer=OV.Layer?new OV.Layer({minZoom:7,maxZoom:19,zIndex:360,attribution:'خريطة الصحراء'}):null;
 function setOv(k,on){OV.on[k]=!!on;try{localStorage.setItem('barr.ov',JSON.stringify(OV.on))}catch(_){}
- document.querySelectorAll('#layers [data-ov]').forEach(x=>x.setAttribute('aria-pressed',!!OV.on[x.dataset.ov]));if(!OV.layer)return;
- const any=Object.values(OV.on).some(Boolean);if(any){if(!map.hasLayer(OV.layer))OV.layer.addTo(map);else OV.layer.redraw();if(on&&map.getZoom()<7)toast('قرّب الخريطة عشان تطلع خريطة الصحراء')}else map.removeLayer(OV.layer)}
+ document.querySelectorAll('#layers [data-ov]').forEach(x=>x.setAttribute('aria-pressed',!!OV.on[x.dataset.ov]));if(k==='res'){resLoad().then(()=>{if(on)resDraw();else map.removeLayer(RS.layer)});return}if(!OV.layer)return;
+ const any=Object.keys(DSK).some(g=>OV.on[g]);if(any){if(!map.hasLayer(OV.layer))OV.layer.addTo(map);else OV.layer.redraw();if(on&&map.getZoom()<7)toast('قرّب الخريطة عشان تطلع خريطة الصحراء')}else map.removeLayer(OV.layer)}
 const DSN={T1:'ردمية / درب صلب',T2:'درب ترابي',T3:'درب رملي / وعر',F:'فيضة / روضة',Q:'قاع',W:'مسطح ماء',R:'شعيب / وادي',L:'موقع',V:'قرية / هجرة',P:'قمة / جبل',B:'بئر ماء',G:'محطة وقود',H:'موقع أثري'};
-async function dsTap(ll){if(!Object.values(OV.on).some(Boolean)||map.getZoom()<7)return false;const z=map.getZoom(),W=dsW(z),cx=dsX(ll.lng,W),cy=dsY(ll.lat,W);
+async function dsTap(ll){if(!Object.keys(DSK).some(g=>OV.on[g])||map.getZoom()<7)return false;const z=map.getZoom(),W=dsW(z),cx=dsX(ll.lng,W),cy=dsY(ll.lat,W);
  const k=Math.floor(ll.lat/DSC)+'_'+Math.floor(ll.lng/DSC),CS=await dsCells([k]);if(!CS.length)return false;const C={};for(const x of CS)for(const t in x)C[t]=(C[t]||[]).concat(x[t]);let best=null,bd=16;
  for(const t of['B','G','H','P','V','L'])if(dsOn(t))for(const f of C[t]||[]){const d=Math.hypot(dsX(f.x,W)-cx,dsY(f.y,W)-cy);if(d<bd&&f.n){bd=d;best={t,n:f.n,lat:f.y,lng:f.x}}}
  if(!best&&dsOn('T'))for(const f of C.T||[]){if(ll.lng<f.bb[0]-.01||ll.lng>f.bb[2]+.01||ll.lat<f.bb[1]-.01||ll.lat>f.bb[3]+.01)continue;for(let i=0;i<f.c.length;i+=2){const d=Math.hypot(dsX(f.c[i],W)-cx,dsY(f.c[i+1],W)-cy);if(d<10&&d<bd){bd=d;best={t:'T'+f.cl,n:f.n||({1:'ردمية / درب صلب',2:'درب ترابي',3:'درب رملي'})[f.cl],lat:ll.lat,lng:ll.lng}}}}
@@ -1013,7 +1017,7 @@ async function dsTap(ll){if(!Object.values(OV.on).some(Boolean)||map.getZoom()<7
   if(ins){best={t,n:f.n,lat:(f.bb[1]+f.bb[3])/2,lng:(f.bb[0]+f.bb[2])/2};break}}
  if(!best)return false;dsCard(best);return true}
 function dsCard(b){const c=$('#qCard'),la=+b.lat.toFixed(5),ln=+b.lng.toFixed(5);
- c.innerHTML=`<button class="qx" aria-label="إغلاق">✕</button><div class="qb"><h3>${esc(b.n)}</h3><div class="row" style="gap:6px"><span class="tag" style="background:#6d4c41">${esc(DSN[b.t])}</span><span class="note" style="font-size:12px" dir="ltr">${la}, ${ln}</span></div><p class="note" style="margin:0">من خريطة الصحراء</p>
+ c.innerHTML=`<button class="qx" aria-label="إغلاق">✕</button><div class="qb"><h3>${esc(b.n)}</h3><div class="row" style="gap:6px"><span class="tag" style="background:#6d4c41">${esc(DSN[b.t])}</span><span class="note" style="font-size:12px" dir="ltr">${la}, ${ln}</span></div><p class="note" style="margin:0">من خريطة الصحراء</p>${resBadge(b.lat,b.lng)}
  <div class="qa">${['F','Q','R','L','V'].includes(b.t)?'<button class="btn pri" data-q="add">أضفها لفياضي</button>':''}<a class="btn" href="https://www.google.com/maps/dir/?api=1&destination=${la},${ln}" target="_blank" rel="noopener">الاتجاهات</a></div></div>`;
  c.classList.add('on');c.querySelector('.qx').onclick=qClose;const a=c.querySelector('[data-q="add"]');
  if(a)a.onclick=()=>{qClose();tab('add');S.form.name=b.n;S.form.coords=la+', '+ln;render();toast('عبّينا الاسم والموقع — كمّل التغطية واحفظ')}}
@@ -1085,6 +1089,64 @@ async function syncConnect(t){const old=syncCfg();syncSetCfg({tok:t});SY.err='';
 SY.ready=true;window.barrSync=syncRun;
 if(syncTok()){setTimeout(()=>syncRun(false),1500);window.addEventListener('online',()=>syncRun(false));
  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&Date.now()-(syncCfg().at||0)>60000)syncRun(false)})}
+/* ---- reserves (المحميات) ---- */
+var RES_INFO={
+ karr:{c:'#b45309',a:'هيئة تطوير محمية الملك عبدالعزيز الملكية',url:'https://karrda.gov.sa',badge:'تصريح دخول إلكتروني',
+  entry:['الدخول لمناطق التنزه بتصريح إلكتروني فوري من موقع الهيئة (ضوابط التنزه المنشورة في أم القرى 20 نوفمبر 2026).','الصمان والدهناء: من ٦ الصبح إلى ٦ المغرب. باقي المناطق (حافة العرمة وسهل البطين): من ٦ الصبح إلى ١٢ الليل.','تبي تدخل برا هالأوقات أو منطقة مقيدة؟ اطلب تصريح استثنائي قبلها بيوم عمل، والهيئة ترد خلال يومي عمل.','مستثنى من التصريح: أهالي المراكز الإدارية المسجلين لدى الهيئة، والمشاركين في برامج مقدمي خدمة مرخصين.'],
+  camp:['تصريح التنزه ما يشمل التخييم ولا المبيت.','التخييم بتصريح مستقل وفي المواقع اللي تحددها الهيئة. موسمه من أكتوبر لآخر أبريل، ويُدفع تأمين مسترد ما يقل عن ٥٠ ألف ريال، ومخيم واحد لكل مستفيد.'],
+  ban:['الحطب والفحم المحلي وجمع الحطب والاحتطاب','الصيد وملاحقة الحيوانات أو إطعامها وإزعاجها','قطع النباتات وجمع الزهور والصخور والرمل','دخول السيارات للروضات والفياض الممنوعة، وفتح مسارات جديدة','ترك النفايات أو دفنها أو حرقها','البناء بالبلوك في المخيمات'],
+  pen:'الدخول بلا تصريح: إنذار أول مرة، وبعدها الجزاءات النظامية. التخييم بلا تصريح غرامته تصل ٣٬٠٠٠ ريال.'},
+ iard:{c:'#0f766e',a:'هيئة تطوير محمية الإمام عبدالعزيز بن محمد الملكية',url:'https://www.iarda.gov.sa',badge:'التخييم بتصريح',
+  entry:['تشمل روضة خريم ووادي الغيلانة والعرمة الشرقية.','التنزه النهاري متاح، والتزم بالمسارات المحددة.'],
+  camp:['التخييم بتصريح فقط. أغلبه عن طريق مخيمات «موسم العرمة» ومقدمي السياحة البيئية المرخصين، فتأكد من موقع الهيئة قبل لا تبات.','الرعي بتصريح من «منصة العرمة»، وروضة خريم مخصصة موسميًا لرعي الضأن والماعز.'],
+  ban:['الاحتطاب والصيد','الرعي بلا تصريح','الخروج عن المسارات والإضرار بالنباتات والتشكيلات الصخرية','الألعاب النارية'],
+  pen:'التخييم بلا تصريح غرامته تصل ٣٬٠٠٠ ريال، والهيئة ترصد المخالفات وتطبق الإجراءات النظامية.'},
+ kk:{c:'#0f766e',a:'هيئة تطوير محمية الإمام عبدالعزيز بن محمد الملكية (تدير محمية الملك خالد — الثمامة)',url:'https://www.iarda.gov.sa',badge:'التخييم عبر الموسم',
+  entry:['التنزه متاح، وفيها مسار العرمة للدراجات (١٣ كم) وخشم الثمامة.'],
+  camp:['التخييم والتجارب عن طريق «موسم العرمة» ومقدمي الخدمات المرخصين.'],
+  ban:['الاحتطاب والصيد','الخروج عن المسارات','ترك النفايات'],pen:'التخييم بلا تصريح غرامته تصل ٣٬٠٠٠ ريال.'},
+ itr:{c:'#7c3aed',a:'هيئة تطوير محمية الإمام تركي بن عبدالله الملكية',url:'',badge:'التخييم بتصريح فوري',
+  entry:['التنزه وخيام المبيت الشخصية مسموحة بدون تصريح في أغلب المحمية.','منطقة الحجرة وشمال طريق حائل–رفحاء الجديد: التنزه وخيام المبيت الشخصية بدون تصريح، والتخييم لأهالي المنطقة بتصريح ضمن نطاق الرعي.'],
+  camp:['التخييم بتصريح فوري من الموقع الإلكتروني للهيئة.','الشروط: مو في بطون الأودية ولا قرب السدود والآبار، و٣٠٠ م على الأقل بين المخيمات، ومدة أقصاها ٣ شهور، ومساحة أقصاها ٥٬٠٠٠ م² للأفراد، وخيام مقاومة للهب مع دورة مياه متنقلة.'],
+  ban:['الصيد والاحتطاب','الرعي بلا تصريح','التخييم في المناطق الحساسة بيئيًا'],pen:'المخالفات تطبق عليها عقوبات نظام البيئة. التخييم بلا تصريح غرامته تصل ٣٬٠٠٠ ريال.'},
+ itrt:{c:'#be123c',a:'هيئة تطوير محمية الإمام تركي بن عبدالله الملكية — منطقة التيسية',url:'',badge:'⛔ ممنوع التنزه والتخييم',
+  entry:['التيسية وشمال التيسية: التنزه والتخييم ممنوعين تمامًا إلا عن طريق البرامج السياحية اللي تقيمها الهيئة.'],camp:['ما فيه تخييم فردي.'],
+  ban:['التنزه والتخييم بدون برامج الهيئة','الصيد والاحتطاب','الرعي بلا تصريح'],pen:'تطبق عقوبات نظام البيئة.'},
+ ksr:{c:'#1d4ed8',a:'هيئة تطوير محمية الملك سلمان بن عبدالعزيز الملكية',url:'https://ksrnr.gov.sa',badge:'تأكد من الموقع',
+  entry:['أكبر محمية برية في الشرق الأوسط، وتشمل حرة الحرة والخنفة والطبيق.','عندها موسم شتوي فيه جولات ومواقع تخييم مجهزة، والحجز من موقعها.'],
+  camp:['التخييم في المواقع المجهزة أو بتصريح من الهيئة. تأكد من الضوابط الحالية في موقعها قبل الرحلة.'],
+  ban:['الصيد والاحتطاب','الرعي بلا تصريح','الإضرار بالحياة الفطرية'],pen:'التخييم بلا تصريح غرامته تصل ٣٬٠٠٠ ريال.'},
+ pmbs:{c:'#0369a1',a:'هيئة تطوير محمية الأمير محمد بن سلمان الملكية',url:'',badge:'تصريح للتنزه والتخييم',
+  entry:['حسب مشروع الضوابط اللي طرحته الهيئة (فبراير 2024): أي تنزه أو تخييم يحتاج تصريح مسبق من الهيئة.'],
+  camp:['الطلب يتضمن عدد المركبات ونوعها ووسائل التخييم والمعدات.','اترك المكان مثل ما كان (مبدأ عدم ترك الأثر)، والتزم بأوقات وأماكن الدخول والخروج.'],
+  ban:['الدرونز والمناطيد والطيران الشراعي بدون موافقة','الألعاب النارية والأسلحة','الاحتطاب وجمع الحطب والأصداف','الضوضاء'],pen:'الهيئة لها أن تسحب التصريح وتأمر بإخلاء الموقع.'},
+ isaud:{c:'#6d28d9',a:'هيئة تطوير محمية الإمام سعود بن عبدالعزيز الملكية',url:'',badge:'تأكد من الهيئة',entry:['محمية ملكية (محازة الصيد سابقًا).'],camp:['ما لقيت ضوابط تخييم منشورة لها. تأكد من الهيئة قبل الرحلة.'],ban:['الصيد والاحتطاب','الرعي بلا تصريح'],pen:'التخييم بلا تصريح غرامته تصل ٣٬٠٠٠ ريال.'},
+ ncw:{c:'#4d7c0f',a:'المركز الوطني لتنمية الحياة الفطرية',url:'https://www.ncw.gov.sa',badge:'محمية طبيعية',entry:['محمية طبيعية، والدخول لبعضها مقيد أو مسيّج.'],camp:['تأكد من المركز قبل الدخول أو التخييم.'],ban:['الصيد والاحتطاب','الرعي والإضرار بالحياة الفطرية'],pen:'تطبق عقوبات نظام البيئة.'},
+ ula:{c:'#9a3412',a:'الهيئة الملكية لمحافظة العلا',url:'https://www.rcu.gov.sa',badge:'محمية طبيعية',entry:['محمية شرعان الطبيعية في العلا، والزيارة غالبًا عن طريق برامج وتجارب منظمة.'],camp:['التخييم في المواقع والتجارب المعتمدة.'],ban:['الصيد والاحتطاب','الدخول للمناطق المغلقة'],pen:'تطبق عقوبات نظام البيئة.'},
+ ncvc:{c:'#15803d',a:'المركز الوطني لتنمية الغطاء النباتي ومكافحة التصحر',url:'https://nabati.ncvc.gov.sa',badge:'المبيت بتصريح نباتي',entry:['متنزه وطني والتنزه النهاري فيه مسموح.'],camp:['التخييم والمبيت بتصريح من منصة «نباتي»: افتح nabati.ncvc.gov.sa، واختر «طلب ترخيص تخييم»، وعبّ النموذج.'],ban:['الاحتطاب وقطع الأشجار','دخول السيارات للمناطق المسيّجة','ترك النفايات'],pen:'التخييم في الغابات والمتنزهات الوطنية بلا تصريح غرامته تصل ٣٬٠٠٠ ريال.'}};
+var RS={list:null,layer:L.layerGroup(),loading:null};
+async function resLoad(){if(RS.list)return RS.list;if(!RS.loading)RS.loading=fetch('reserves.json').then(r=>r.json()).then(j=>{RS.list=j;for(const r of j){let s=90,n=-90,w=180,e=-180;for(const [a,b] of r.p){s=Math.min(s,a);n=Math.max(n,a);w=Math.min(w,b);e=Math.max(e,b)}r.bb=[s,w,n,e]}return j}).catch(()=>(RS.loading=null,[]));return RS.loading}
+function inPoly(p,la,lo){let c=false;for(let i=0,j=p.length-1;i<p.length;j=i++){const [yi,xi]=p[i],[yj,xj]=p[j];if((yi>la)!==(yj>la)&&lo<(xj-xi)*(la-yi)/(yj-yi)+xi)c=!c}return c}
+function resAt(la,lo){if(!RS||!RS.list)return null;for(const r of RS.list){const b=r.bb;if(la<b[0]||la>b[2]||lo<b[1]||lo>b[3])continue;if(inPoly(r.p,la,lo))return r}return null}
+function resDraw(){RS.layer.clearLayers();if(!OV.on.res||!RS.list)return;for(const r of RS.list){const i=RES_INFO[r.g];L.polygon(r.p,{color:i.c,weight:2,opacity:.9,fillColor:i.c,fillOpacity:.1,dashArray:r.g==='itrt'?'6 5':null,interactive:false}).addTo(RS.layer)}if(!map.hasLayer(RS.layer))RS.layer.addTo(map)}
+function resBadge(la,lo){const r=resAt(la,lo);if(!r)return'';const i=RES_INFO[r.g];return`<button class="resb" data-res="${esc(r.id)}" style="--rc:${i.c}"><span>🛡️ ${esc(r.n)}</span><b>${esc(i.badge)}</b></button>`}
+function resCardHTML(r){const i=RES_INFO[r.g];const li=a=>a.map(x=>`<li>${esc(x)}</li>`).join('');
+ return`<div class="hero" style="border-inline-start:5px solid ${i.c}"><p style="margin:0"><b>🛡️ ${esc(r.n)}</b><br><span class="note">${esc(i.a)}</span></p><span class="tag" style="background:${i.c};justify-self:start">${esc(i.badge)}</span></div>
+ <div class="sec">الدخول والتنزه</div><ul class="rl">${li(i.entry)}</ul>
+ <div class="sec">التخييم والتصاريح</div><ul class="rl">${li(i.camp)}</ul>
+ <div class="sec">⛔ الممنوع</div><ul class="rl ban">${li(i.ban)}</ul>
+ <div class="sec">المخالفات</div><p class="note" style="margin:0">${esc(i.pen)}</p>
+ ${i.url?`<a class="btn pri" href="${i.url}" target="_blank" rel="noopener">طلب التصريح / موقع الجهة ↗</a>`:`<a class="btn pri" href="https://www.google.com/search?q=${encodeURIComponent(i.a+' تصريح تخييم')}" target="_blank" rel="noopener">ابحث عن موقع الهيئة للتصريح ↗</a>`}
+ <p class="note" style="margin:0">⚠️ الحدود تقريبية (من خريطة OSM)، والمعلومات ملخصة من الضوابط والأخبار المنشورة حتى ديسمبر 2026 وتتغير. تأكد من الجهة قبل الرحلة. البلاغات البيئية: ٩١١.</p>`}
+function vReserve(){const r=(RS.list||[]).find(x=>x.id===S.id);if(!r){back();return}head(r.n,'المحميات',true);const inS=D.sites.filter(s=>resAt(s.lat,s.lng)===r);
+ P.innerHTML=resCardHTML(r)+(inS.length?`<div class="sec">فياضك داخل هالمحمية (${inS.length})</div>${inS.map(s=>`<button class="card" data-act="open" data-id="${esc(s.id)}"><span class="t"><span class="dot" style="background:${ST[stOf(s.id)].c}"></span>${esc(s.name)}</span></button>`).join('')}`:'');
+ const b=L.latLngBounds(r.p);if(b.isValid())map.fitBounds(b,{padding:[30,30]})}
+function resTap(ll){if(!OV.on.res)return false;const r=resAt(ll.lat,ll.lng);if(!r)return false;const i=RES_INFO[r.g],c=$('#qCard');
+ c.innerHTML=`<button class="qx" aria-label="إغلاق">✕</button><div class="qb"><h3>🛡️ ${esc(r.n)}</h3><div class="row" style="gap:6px"><span class="tag" style="background:${i.c}">${esc(i.badge)}</span></div><p class="note" style="margin:0">${esc(i.a)}</p><div class="qa"><button class="btn pri" data-q="res">الاشتراطات والتصاريح</button></div></div>`;
+ c.classList.add('on');c.querySelector('.qx').onclick=qClose;c.querySelector('[data-q="res"]').onclick=()=>{qClose();go('reserve',r.id)};return true}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-res]');if(!b)return;e.stopPropagation();resLoad().then(()=>{qClose();go('reserve',b.dataset.res)})},true);
+resLoad().then(()=>{resDraw();if(['site','trip','sites'].includes(S.view))render()});
+
 /* ---- trip prep: meals, gear, shopping list ---- */
 const CAT={meat:['ملحمة','🥩'],veg:['خضار وفواكه','🥬'],groc:['بقالة','🛒'],bread:['مخبز','🥖'],drink:['مشروبات وثلج','🧊'],wood:['حطب وفحم وغاز','🔥'],camp:['عدة التخييم','⛺'],car:['السيارة والسلامة','🚙'],other:['أخرى','📦']};
 const CATK=[[/لحم|حاشي|خروف|نعيمي|غنم|تيس|دجاج|حمام|كبد|مفروم|ستيك|سجق|نقانق|ريش|أوصال|اوصال|كباب|شيش|سمك|روبيان|برجر/,'meat'],[/طماط|بصل|ثوم|خيار|خس|بطاط|فلفل|ليمون|بقدونس|كزبر|جزر|كوس|باذنج|فواكه|برتقال|تفاح|موز|عنب|بطيخ|شمام|يوسفي|خضار|نعناع/,'veg'],[/خبز|صامولي|تميس|عيش|كعك|معجنات|فطائر|كرواسون/,'bread'],[/ماء|موية|مياه|عصير|بيبسي|غازي|مشروب|ثلج|لبن|حليب/,'drink'],[/حطب|فحم|جمر|اسطوان|أسطوان|ولاع|كبريت|مشعل|غاز/,'wood'],[/خيم|فرش|مفرش|بساط|كرسي|كراسي|طاول|دلال|دلة|ترمس|ترامس|قدر|قدور|صحن|صحون|كاس|أكواب|اكواب|سكين|سكاكين|ملاعق|شواي|منقل|موقد|كشاف|إضاء|اضاء|سراج|حبل|حبال|وتد|أوتاد|بطاني|مخد|ثلاج|براد|أكياس|اكياس|مناديل|زبال|سفرة|مبخر|صاج/,'camp'],[/سحب|كمبروسر|كمبريسر|منفاخ|مجرف|ألواح|الواح|رافع|عفريت|إسعاف|اسعاف|كفر|تاير|طفاي|بنزين|جالون/,'car'],[/رز|أرز|سكر|شاي|قهوة|هيل|زعفران|بهار|ملح|زيت|سمن|معكرون|علب|تونة|فول|حمص|جبن|بيض|عسل|مربى|طحين|خل|صلص|كاتشب|مايونيز|شيبس|حلا|بسكويت|نسكافيه|مكسرات|معمول|تمر|قشطة|زبدة|شوكولا|كيك|بقسماط|زعتر|دقة|مرق|ماجي/,'groc']];
@@ -1258,6 +1320,7 @@ function vSharedTrip(t){const d=SH.data,p=plan(t),mine=shMine();head(t.name,'ر�
  P.innerHTML=`<div class="hero"><p style="margin:0">أهلًا <b>${esc(SH.me)}</b> 👋 هذي رحلة <b>${esc(d.owner)}</b> ${esc(t.date)} — الانطلاق ${esc(t.start)}. تقدر تشوف النقاط وتفاصيل الفياض، وتطلب تعديل.</p><p class="note" style="margin:0">الأعضاء: ${d.members.map(esc).join('، ')}</p></div>
  ${t.stops.map((s,i)=>{const w=p.rows[i];return`<div class="stop"><div class="h"><span class="num">${i+1}</span><b style="flex:1">${esc(s.name)}</b>${i>0&&i<t.stops.length-1&&ROLES[s.role]?`<span class="tag" style="background:#6d4c41">${esc(ROLES[s.role])}</span>`:''}</div>
   <div class="tm">${i===0?`<span>الانطلاق <b>${fmt(w.dep)}</b></span>`:`<span>الوصول <b>${fmt(w.arr)}</b></span>`}<span>اليوم ${w.day}</span>${i>0?`<span>${w.leg&&w.leg.off?'برّي':'إسفلت'} ${w.leg?w.leg.km.toFixed(0)+' كم':''}</span>`:''}</div>
+  ${resBadge(s.lat,s.lng)}
   ${(t.meals||[]).filter(m=>m.stop===s.id).map(m=>`<div class="note">🍽️ ${esc(m.when||'وجبة')}${m.name?' — '+esc(m.name):''}${m.who?' · على '+esc(m.who):''}</div>`).join('')}
   ${s.siteId&&siteById(s.siteId)?`<button class="btn sm" data-act="shSite" data-id="${esc(s.siteId)}">تفاصيل ${esc(s.name)} ←</button>`:''}</div>`}).join('')}
  ${prepCard(t)}

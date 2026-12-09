@@ -1,6 +1,6 @@
 /* دفتر البر — service worker: يشغّل التطبيق بدون إنترنت */
-const V='barr-v16';
-const SHELL=['./','./index.html','./manifest.json','./icon-192.png','./icon-512.png','./logo-112.png','./icon-maskable-512.png','https://unpkg.com/leaflet@1.9.4/dist/leaflet.js'];
+const V='barr-v17';
+const SHELL=['./','./index.html','./manifest.json','./reserves.json','./icon-192.png','./icon-512.png','./logo-112.png','./icon-maskable-512.png','https://unpkg.com/leaflet@1.9.4/dist/leaflet.js'];
 const TILE_HOSTS=['server.arcgisonline.com','tile.opentopomap.org','a.tile.opentopomap.org','b.tile.opentopomap.org','c.tile.opentopomap.org','tile.openstreetmap.org'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>Promise.all(SHELL.map(u=>c.add(new Request(u,{mode:u.startsWith('http')?'no-cors':'same-origin'})).catch(()=>{}))))); self.skipWaiting()});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==V&&k!=='barr-tiles'&&k!=='barr-api'&&k!=='barr-desert').map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
