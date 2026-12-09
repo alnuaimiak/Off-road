@@ -530,7 +530,7 @@ function plan(t){const rows=[],days=[];let day=1,tm=toMin(t.start);const vo=+t.v
    tm+=leg.min;leg.off?cur.off+=leg.km:cur.road+=leg.km;const ss=sunset(addDays(t.date,day-1),s.lat,s.lng);if(leg.off&&tm>ss)cur.warn.push(`توصل «${s.name}» بعد الغروب (${fmt(ss)}) في مقطع برّي`)}
   const arr=tm;let dep,d0=day;
   if(s.role==='night'&&i>0&&i<t.stops.length-1){cur.night=s.name;days.push(cur);day++;cur={day,road:0,off:0,warn:[]};tm=toMin(t.next);dep=tm}
-  else{if(i<t.stops.length-1)tm+=(+s.stay||0);dep=tm}
+  else{if(s.role==='night'&&i>0)cur.night=s.name;if(i<t.stops.length-1)tm+=(+s.stay||0);dep=tm}
   rows.push({leg,arr,dep,day:d0})});
  days.push(cur);days.forEach(d=>{const l=t.stops[t.stops.length-1]||{lat:24.71,lng:46.68};d.sunset=fmt(sunset(addDays(t.date,d.day-1),l.lat,l.lng))});return{rows,days,pending}}
 function drawTrip(){tripLayer.clearLayers();if(S.view!=='trip')return;const t=tripById(S.id);if(!t)return;const p=plan(t);
@@ -741,9 +741,9 @@ function vTrip(){const t=tripById(S.id);if(!t){back();return}if(t.shared)return 
  ${t.stops.map((s,i)=>{const w=p.rows[i];return`${i>0?`<div class="leg ${w.leg.off?'off':''}">${w.leg.off?'برّي':'إسفلت'} · ${w.leg.km.toFixed(0)} كم · ${Math.round(w.leg.min/5)*5} د${w.leg.est?' (تقدير)':''}${w.leg.ex>0.5?` · منها ${w.leg.ex.toFixed(1)} كم برّي للوصول`:''}${(s.path||[]).length?' · مسار مرسوم':''}${w.leg.best&&w.leg.best!==s.mode&&!(s.path||[]).length?` <button class="btn sm" data-sa="mode" data-v="${w.leg.best}" style="min-height:30px;padding:2px 8px">الأسرع: ${w.leg.best==='off'?'برّي':'إسفلت'} ${Math.round(w.leg.alt.min/5)*5} د — طبّق</button>`:''}</div>`:''}
   <div class="stop" data-i="${i}"><div class="h"><span class="num">${i+1}</span><div class="psw" style="flex:1;min-width:0"><input class="nm" data-sf="name" data-ps="stop:${esc(s.id)}" value="${esc(s.name)}" aria-label="اسم النقطة" autocomplete="off"><div class="psr" hidden></div></div><button class="btn sm ghost" data-sa="edit" aria-label="تعديل النقطة" aria-pressed="${S.editStop===s.id}">✏️</button></div>
   ${S.editStop===s.id?stopEditor(t,s,i):(s.note?`<div class="note">📝 ${esc(s.note)}</div>`:'')}
-  <div class="tm">${i===0?`<span>الانطلاق <b>${fmt(w.dep)}</b></span>`:`<span>الوصول <b>${fmt(w.arr)}</b></span>${i<last?(s.role==='night'?`<span>المبيت، والانطلاق <b>${fmt(w.dep)}</b></span>`:`<span>المغادرة <b>${fmt(w.dep)}</b></span>`):''}`}<span>اليوم ${w.day}</span></div>
+  <div class="tm">${i===0?`<span>الانطلاق <b>${fmt(w.dep)}</b></span>`:`<span>الوصول <b>${fmt(w.arr)}</b></span>${i<last?(s.role==='night'?`<span>المبيت، والانطلاق <b>${fmt(w.dep)}</b></span>`:`<span>المغادرة <b>${fmt(w.dep)}</b></span>`):''}`}<span>اليوم ${w.day}</span>${i>0&&i===last&&s.role==='night'?'<span>🏕️ المبيت هنا</span>':''}</div>
   ${i>0?`<div class="seg"><button data-sa="mode" data-v="road" aria-pressed="${s.mode==='road'}">الوصول بالإسفلت</button><button data-sa="mode" data-v="off" aria-pressed="${s.mode==='off'}">الوصول برّي</button></div>`:''}
-  ${i>0&&i<last?`<div class="seg">${Object.entries(ROLES).map(([k,v])=>`<button data-sa="role" data-v="${k}" aria-pressed="${s.role===k}">${v}</button>`).join('')}</div>`:''}
+  ${i>0?`<div class="seg">${Object.entries(ROLES).map(([k,v])=>`<button data-sa="role" data-v="${k}" aria-pressed="${s.role===k}">${v}</button>`).join('')}</div>`:''}
   ${i>0?resBadge(s.lat,s.lng):''}
   ${stopMeals(t,s)}
   <div class="row">${i>0&&i<last&&s.role!=='night'?`<label class="note" style="display:flex;align-items:center;gap:6px">المدة<input type="number" min="0" step="5" data-sf="stay" value="${+s.stay||0}">دقيقة</label>`:''}
