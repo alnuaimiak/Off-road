@@ -97,6 +97,7 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
 .pit{display:flex;gap:6px;align-items:center}.pit input{flex:2;min-width:0;min-height:40px}.pit .pq{flex:1}.pit .catSel{flex:none;width:58px;min-height:40px;padding:0 2px}.pit .pw{flex:1.3;min-width:0;min-height:40px}
 .resb{display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;border:1px solid var(--rc);border-inline-start:5px solid var(--rc);background:color-mix(in srgb,var(--rc) 9%,var(--card));border-radius:12px;padding:8px 12px;font:inherit;font-size:14px;color:inherit;cursor:pointer;text-align:start}.resb b{color:var(--rc);font-size:12.5px;white-space:nowrap}.rl{margin:0;padding-inline-start:20px;line-height:1.8;font-size:14.5px}.rl.ban li::marker{content:'⛔ '}
 .undo{display:flex;gap:8px;justify-content:flex-end}.psw{position:relative}.psw>input{width:100%}.psr{position:absolute;inset-inline:0;top:100%;z-index:50;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.18);max-height:320px;overflow:auto;margin-top:4px}.psi{display:grid;gap:2px;width:100%;text-align:start;padding:9px 12px;border:0;border-bottom:1px solid var(--line);background:none;font:inherit;color:inherit;cursor:pointer}.psi:hover,.psi:focus{background:color-mix(in srgb,#e19f4c 14%,transparent)}.psi .note{font-size:12.5px}.sedit{display:grid;gap:8px;padding:10px;border:1px dashed var(--line);border-radius:12px;background:color-mix(in srgb,#e19f4c 6%,var(--card))}
+.kit{display:grid;gap:6px}.krow{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:10px}.krow>b{flex:1;min-width:0}.krow.me{background:color-mix(in srgb,#e19f4c 14%,transparent)}.kb{font-weight:700;font-size:13.5px}.kb.pos{color:#2f8a3e}.kb.neg{color:#c2410c}.ktr{padding:6px 10px;border-radius:10px;background:var(--card);border:1px solid var(--line);font-size:14px}.ktr.me{border-color:#e19f4c}
 .pitems{display:grid;gap:6px}.smeals{display:grid;gap:6px}.smeals .pit input{min-height:38px}.smeals .pit .pw{flex:1}.pm{gap:8px}.pg{border:1px solid var(--line);border-radius:12px;padding:6px;background:var(--card)}
 .pcat{display:grid;gap:4px}.pch{font-weight:700;font-size:14.5px;margin-top:6px}.pli{display:flex;align-items:center;gap:10px;padding:8px 10px;border:1px solid var(--line);border-radius:12px;background:var(--card)}.pli input{width:22px;height:22px;flex:none;accent-color:#e19f4c}.pli .pn{flex:1;min-width:0}.pli.ok .pn b{text-decoration:line-through;opacity:.55}.pdot{color:#e19f4c;font-weight:700}
 .sec{font-size:15px;font-weight:700;margin-top:4px;display:flex;align-items:center;justify-content:space-between;gap:8px}
@@ -326,7 +327,7 @@ const SHQ=new URLSearchParams(location.search).get('t'),SHARED=!!SHQ;
 try{D=JSON.parse(localStorage.getItem(LS))}catch(_){D=null}
 if(!D||!Array.isArray(D.sites))D=JSON.parse(JSON.stringify(SEED));
 let canStore=true;
-function save(){if(SHARED)return;try{undoTrack()}catch(_){}try{syncTrack()}catch(_){}try{shareSchedule()}catch(_){}try{localStorage.setItem(LS,JSON.stringify(D))}catch(_){if(canStore){canStore=false;toast('الحفظ في الجهاز غير متاح — صدّر نسخة احتياطية')}}}
+function save(){if(SHARED){if(CANED()){try{undoTrack()}catch(_){}shEditSchedule()}return}try{undoTrack()}catch(_){}try{syncTrack()}catch(_){}try{shareSchedule()}catch(_){}try{localStorage.setItem(LS,JSON.stringify(D))}catch(_){if(canStore){canStore=false;toast('الحفظ في الجهاز غير متاح — صدّر نسخة احتياطية')}}}
 save();
 const siteById=id=>D.sites.find(s=>s.id===id);
 const tripById=id=>D.trips.find(t=>t.id===id);
@@ -582,7 +583,10 @@ function addStop(st){const t=tripById(S.id);if(!t)return;const l=t.stops[t.stops
 /* ================= views ================= */
 const P=$('#panel');
 function head(title,sub,showBack){$('#title').textContent=title;const lg=$('#logo');if(lg)lg.classList.toggle('on',!showBack&&title==='دروب أبو خالد');$('#subtitle').textContent=sub||'';$('#back').classList.toggle('on',!!showBack)}
-function render(){const ae=document.activeElement,keep=ae&&ae.dataset&&ae.dataset.ps&&P.contains(ae)?{ps:ae.dataset.ps,v:ae.value,s:ae.selectionStart,typing:ae.dataset.typing}:null;renderInner();
+function render(){const ae=document.activeElement,keep=ae&&ae.dataset&&ae.dataset.ps&&P.contains(ae)?{ps:ae.dataset.ps,v:ae.value,s:ae.selectionStart,typing:ae.dataset.typing}:null;
+ const vals=[...P.querySelectorAll('input[id],textarea[id],select[id]')].filter(x=>x.type!=='checkbox'&&x.value&&x.dataset.v0!==x.value&&x.id!=='shPhone').map(x=>[x.id,x.value]),fid=ae&&ae.id&&P.contains(ae)?ae.id:null,view=S.view;
+ renderInner();
+ if(S.view===view&&Date.now()-(S.uAct||0)>400){for(const [id,v] of vals){const x=document.getElementById(id);if(x&&x.tagName!=='SELECT'&&!x.value){x.value=v;x.dataset.v0=''}}if(fid){const x=document.getElementById(fid);if(x&&x!==document.activeElement)x.focus()}}
  if(keep){const el=P.querySelector(`[data-ps="${CSS.escape(keep.ps)}"]`);if(el){el.value=keep.v;if(keep.typing)el.dataset.typing="1";el.focus();try{el.setSelectionRange(keep.s,keep.s)}catch(_){}if(keep.typing&&keep.v.trim().length>=2)psRun(el)}}}
 function renderInner(){if(SHARED&&!(SH&&SH.data)){if(SH&&SH.G&&!$('#shPhone'))shLoginView();return}setTimeout(fillThumbs,0);const v=S.view;
  if(v==='sites')vSites();else if(v==='site')vSite();else if(v==='weather')vWeather();else if(v==='trips')vTrips();else if(v==='trip')vTrip();else if(v==='add')vAdd();else if(v==='report')vReport();else if(v==='pickSite')vPickSite();else if(v==='backup')vBackup();else if(v==='spring')vSpring();else if(v==='layers')vLayers();else if(v==='offline')vOffline();else if(v==='export')vExport();else if(v==='prep')vPrep();else if(v==='reserve')vReserve()}
@@ -729,7 +733,7 @@ function vTrips(){head('رحلاتي','خطط رحلتك واحسب أوقاته
  P.innerHTML=`<button class="btn org" data-act="newTrip">+ رحلة جديدة</button>
  ${D.trips.length?D.trips.map(t=>{const p=plan(t);let k=0;p.days.forEach(d=>k+=d.road+d.off);return`<button class="card" data-act="openTrip" data-id="${esc(t.id)}"><span class="t">${esc(t.name)}${(t.requests||[]).filter(r=>r.status==='pending').length?` <span class="tag" style="background:#c2410c">${(t.requests||[]).filter(r=>r.status==='pending').length} طلب تعديل</span>`:''}${(t.members||[]).length?` <span class="note">👥 ${t.members.length}</span>`:''}</span><span class="m"><span>${esc(t.date)}</span><span>${t.stops.length} نقاط</span><span>${k.toFixed(0)} كم</span><span>${p.days.length>1?p.days.length+' أيام':'يوم واحد'}</span></span></button>`}).join(''):'<div class="empty">ما عندك رحلات بعد</div>'}`}
 
-function vTrip(){const t=tripById(S.id);if(!t){back();return}if(t.shared)return vSharedTrip(t);S.lastTrip=t.id;if(UNDO.id!==t.id)undoReset(t);head(t.name,'',true);const p=plan(t);const last=t.stops.length-1;
+function vTrip(){const t=tripById(S.id);if(!t){back();return}if(t.shared&&!CANED())return vSharedTrip(t);S.lastTrip=t.id;if(UNDO.id!==t.id)undoReset(t);head(t.name,'',true);const p=plan(t);const last=t.stops.length-1;
  let km=0,ko=0;p.days.forEach(d=>{km+=d.road;ko+=d.off});
  P.innerHTML=`${undoBar()}${t.stops.length?'':startPicker(t)}<label class="f">اسم الرحلة<input data-tf="name" value="${esc(t.name)}"></label>
  <div class="grid3"><label class="f">التاريخ<input type="date" data-tf="date" value="${esc(t.date)}"></label><label class="f">الانطلاق<input type="time" data-tf="start" value="${esc(t.start)}"></label><label class="f">اليوم التالي<input type="time" data-tf="next" value="${esc(t.next)}"></label></div>
@@ -755,12 +759,13 @@ function vTrip(){const t=tripById(S.id);if(!t){back();return}if(t.shared)return 
  <div class="sec">على الطريق</div><button class="btn" data-act="pois">محطات البنزين والمياه على طريقي</button>${S.poiMsg?`<p class="note">${esc(S.poiMsg)}</p>`:''}${poiList(t)}
  <button class="btn" data-act="opt" ${t.stops.length<4?'disabled':''}>رتّب أقصر طريق (يثبّت البداية والنهاية)</button>
  ${prepCard(t)}
- ${ownerShareUI(t)}
+ ${kittyCard(t)}
+ ${t.shared?memberBox(t):ownerShareUI(t)}
  <div class="sec">التصدير</div>
  <button class="btn" data-act="gpx">تنزيل ملف GPX لقايا</button>
  <button class="btn" data-act="osmand">تنزيل ملف لأوسماند (OsmAnd)</button>
  ${gmapLinks(t,p)}
- <button class="btn ghost danger" data-act="delTrip">احذف الرحلة</button>`;
+ ${t.shared?'':'<button class="btn ghost danger" data-act="delTrip">احذف الرحلة</button>'}`;
  const b=L.latLngBounds(t.stops.map(s=>[s.lat,s.lng]));if(b.isValid()&&!S.mode)map.fitBounds(b,{padding:[40,40],maxZoom:12})}
 function gmapLinks(t,p){if(t.stops.length<2)return'';const last=t.stops.length-1;const segs=[];let a=0;t.stops.forEach((s,i)=>{if(s.role==='night'&&i>0&&i<last){segs.push([a,i]);a=i}});segs.push([a,last]);
  return segs.map(([x,y],k)=>{const sl=t.stops.slice(x,y+1),wp=sl.slice(1,-1).slice(0,9);return`<a class="btn" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&travelmode=driving&origin=${sl[0].lat},${sl[0].lng}&destination=${sl[sl.length-1].lat},${sl[sl.length-1].lng}${wp.length?'&waypoints='+wp.map(q=>q.lat+','+q.lng).join('%7C'):''}">افتح في قوقل ماب${segs.length>1?' — اليوم '+(k+1):''}</a>`}).join('')}
@@ -1095,6 +1100,65 @@ async function syncConnect(t){const old=syncCfg();syncSetCfg({tok:t});SY.err='';
 SY.ready=true;window.barrSync=syncRun;
 if(syncTok()){setTimeout(()=>syncRun(false),1500);window.addEventListener('online',()=>syncRun(false));
  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&Date.now()-(syncCfg().at||0)>60000)syncRun(false)})}
+/* ---- member permissions, live edits, kitty (القطة) ---- */
+function CANED(){return!!(SHARED&&typeof SH!=='undefined'&&SH&&SH.canEdit)}
+function fmtSR(x){const v=Math.round(x*100)/100;return(Number.isInteger(v)?v:v.toFixed(2))+' ريال'}
+function kittyPeople(t){if(SHARED&&SH&&SH.data)return[SH.data.owner,...SH.data.members.filter(n=>n!==SH.data.owner)];return[ownerNm(),...(t.members||[]).map(m=>m.name).filter(n=>n&&n!==ownerNm())]}
+function kittyOf(t){if(SHARED&&SH)return SH.kitty||{pays:[],del:[]};t.kitty=t.kitty||{pays:[],del:[]};t.kitty.del=t.kitty.del||[];return t.kitty}
+function kittyCalc(t){const ppl=kittyPeople(t),k=kittyOf(t),pays=k.pays.filter(p=>!(k.del||[]).includes(p.id));const paid=Object.fromEntries(ppl.map(n=>[n,0]));for(const p of pays){if(!(p.who in paid))paid[p.who]=0;paid[p.who]+=+p.amt||0}
+ const names=Object.keys(paid),total=names.reduce((a,n)=>a+paid[n],0),share=names.length?total/names.length:0,bal=Object.fromEntries(names.map(n=>[n,paid[n]-share]));
+ const deb=names.filter(n=>bal[n]<-0.009).map(n=>({n,v:-bal[n]})).sort((a,b)=>b.v-a.v),cre=names.filter(n=>bal[n]>0.009).map(n=>({n,v:bal[n]})).sort((a,b)=>b.v-a.v),tr=[];
+ let i=0,j=0;while(i<deb.length&&j<cre.length){const v=Math.min(deb[i].v,cre[j].v);if(v>0.009)tr.push({from:deb[i].n,to:cre[j].n,v});deb[i].v-=v;cre[j].v-=v;if(deb[i].v<0.01)i++;if(cre[j].v<0.01)j++}
+ return{names,paid,total,share,bal,tr,pays:pays.sort((a,b)=>b.at-a.at)}}
+function kittyCard(t){const c=kittyCalc(t),me=SHARED&&SH?SH.me:ownerNm(),own=!SHARED;
+ return`<div class="sec">💰 حاسبة القطة</div><div class="sum kit">
+ <div class="row" style="justify-content:space-between"><span class="big">${fmtSR(c.total)}</span><span class="note">المجموع · ${c.names.length} أشخاص<br>على كل واحد <b>${fmtSR(c.share)}</b></span></div>
+ ${c.names.map(n=>{const b=c.bal[n];return`<div class="krow${n===me?' me':''}"><b>${esc(n)}</b><span class="note">دفع ${fmtSR(c.paid[n])}</span><span class="kb ${b>0.009?'pos':b<-0.009?'neg':''}">${b>0.009?'له '+fmtSR(b):b<-0.009?'عليه '+fmtSR(-b):'خالص ✓'}</span></div>`}).join('')}
+ ${c.tr.length?`<div class="note" style="margin-top:6px"><b>التسوية:</b></div>${c.tr.map(x=>`<div class="ktr${x.from===me||x.to===me?' me':''}">💸 <b>${esc(x.from)}</b> يحوّل لـ <b>${esc(x.to)}</b> <b>${fmtSR(x.v)}</b></div>`).join('')}`:''}
+ </div>
+ <div class="row" style="flex-wrap:nowrap;gap:6px">${own||CANED()?`<select id="kWho" style="flex:1.2;min-width:0;min-height:44px">${c.names.map(n=>`<option ${n===me?'selected':''}>${esc(n)}</option>`).join('')}</select>`:''}<input id="kAmt" type="number" inputmode="decimal" min="0" placeholder="المبلغ" style="flex:1;min-width:0;min-height:44px"><input id="kWhat" placeholder="على وش؟ (بنزين، ملحمة…)" style="flex:1.6;min-width:0;min-height:44px"></div>
+ <button class="btn org" data-kt="add">+ سجّل ${own||CANED()?'دفعة':'اللي دفعته'}</button>
+ ${c.pays.length?`<details${c.pays.length<6?' open':''}><summary class="note">الدفعات (${c.pays.length})</summary>${c.pays.map(p=>`<div class="krow"><b>${esc(p.who)}</b><span class="note">${esc(p.what||'—')}</span><span>${fmtSR(+p.amt)}</span>${own||p.by===me||p.who===me?`<button class="btn sm ghost" data-kt="rm" data-id="${esc(p.id)}" aria-label="حذف">✕</button>`:''}</div>`).join('')}</details>`:''}
+ <button class="btn sm ghost" data-kt="share">📤 أرسل حساب القطة (واتساب)</button>`}
+function kittyText(t){const c=kittyCalc(t);return`💰 قطة رحلة «${t.name}»\nالمجموع: ${fmtSR(c.total)} — على كل واحد ${fmtSR(c.share)}\n\n`+c.names.map(n=>`• ${n}: دفع ${fmtSR(c.paid[n])}`).join('\n')+(c.tr.length?'\n\nالتسوية:\n'+c.tr.map(x=>`💸 ${x.from} ← يحوّل لـ ${x.to}: ${fmtSR(x.v)}`).join('\n'):'\n\nالكل خالص ✓')}
+P.addEventListener('click',async e=>{const b=e.target.closest('[data-kt]');if(!b)return;const t=tripById(S.id);if(!t)return;const a=b.dataset.kt;
+ if(a==='share'){const text=kittyText(t);if(navigator.share){try{await navigator.share({text});return}catch(er){if(er&&er.name==='AbortError')return}}try{await navigator.clipboard.writeText(text);toast('نسخت الحساب — الصقه في القروب')}catch(_){location.href='https://wa.me/?text='+encodeURIComponent(text)}return}
+ const me=SHARED?SH.me:ownerNm();
+ if(a==='add'){const amt=+(($('#kAmt').value||'').replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)));if(!(amt>0)){toast('اكتب المبلغ');$('#kAmt').focus();return}
+  const p={id:uid(),who:($('#kWho')&&$('#kWho').value)||me,amt:Math.round(amt*100)/100,what:($('#kWhat').value||'').trim(),at:Date.now(),by:me};
+  if(!SHARED){kittyOf(t).pays.push(p);save();render();toast('انضافت الدفعة');return}
+  SH.kitty.pays.push(p);render();try{await shPost({k:'pay',...p,from:me},false);const mine=shMine();mine.push({k:'pay',...p,from:me,rid:p.id,sent:Date.now()});shSaveMine(mine);toast('انضافت دفعتك ✓')}catch(_){toast('انحفظت عندك — بترسل لما يرجع النت')}return}
+ if(a==='rm'){const id=b.dataset.id;if(!confirm('تحذف هالدفعة؟'))return;const k=kittyOf(t);k.del=k.del||[];k.del.push(id);
+  if(!SHARED){k.pays=k.pays.filter(p=>p.id!==id);save();render();return}
+  k.pays=k.pays.filter(p=>p.id!==id);render();try{const q={k:'unpay',id:uid(),pid:id,from:me,at:Date.now()};await shPost(q,false);const mine=shMine();mine.push({...q,rid:q.id,sent:Date.now()});shSaveMine(mine)}catch(_){}}});
+/* owner: apply an editor's patch */
+function applyPatch(t,P2){const old=t.stops;t.stops=(P2.stops||[]).map(ps=>{const o=old.find(s=>s.name===ps.name&&Math.abs(s.lat-ps.lat)<2e-4&&Math.abs(s.lng-ps.lng)<2e-4);return{...(o||{}),id:o?o.id:uid(),name:ps.name,lat:+ps.lat,lng:+ps.lng,siteId:ps.siteId||null,stay:+ps.stay||0,role:ps.role||'stop',mode:ps.mode||'road',path:ps.path||[],note:ps.note||''}});
+ t.meals=(P2.meals||[]).map(m=>{const i=m.stop&&/^sh\d+$/.test(m.stop)?+m.stop.slice(2):-1;return{...m,stop:i>=0&&t.stops[i]?t.stops[i].id:null}});t.gear=P2.gear||[];for(const k of['name','date','start','next'])if(P2[k])t[k]=P2[k]}
+function ownerEvent(t,q){const sh=t.share;sh.ev=sh.ev||[];const id=q.id||q.rid;if(sh.ev.includes(id))return 0;sh.ev.push(id);if(sh.ev.length>400)sh.ev=sh.ev.slice(-400);const mem=(t.members||[]).find(m=>m.name===q.from);t.requests=t.requests||[];const k=kittyOf(t);
+ if(q.k==='pay'){if(!k.pays.some(p=>p.id===q.id)&&!k.del.includes(q.id))k.pays.push({id:q.id,who:q.who,amt:+q.amt,what:q.what||'',at:q.at,by:q.from});return 1}
+ if(q.k==='unpay'){k.del.push(q.pid);k.pays=k.pays.filter(p=>p.id!==q.pid);return 1}
+ if(q.k==='patch'){if(mem&&mem.perm==='edit'){if(q.at>(sh.patchAt||0)){sh.patchAt=q.at;applyPatch(t,q.trip);t.requests.push({rid:q.id,from:q.from,text:'عدّل الرحلة مباشرة',at:q.at,status:'auto'})}}
+  else t.requests.push({rid:q.id,from:q.from,text:'اقترح تعديلات على الرحلة (يحتاج موافقتك)',at:q.at,status:'pending',patch:q.trip});return 1}
+ return 0}
+document.addEventListener('change',e=>{const el=e.target;if(!el.dataset||!el.dataset.mperm)return;const t=tripById(S.id),m=t&&(t.members||[]).find(x=>x.id===el.dataset.mperm);if(!m)return;m.perm=el.value;save();toast(el.value==='edit'?m.name+' يقدر يعدّل مباشرة':m.name+' يحتاج موافقتك')});
+/* member: live events */
+async function shEvents(since){const r=await fetch(`${NTFY}/${SH.data.topic}-d/json?poll=1&since=${since||'all'}`);if(!r.ok)return{list:[],last:since};const out=[];let last=since;
+ for(const line of (await r.text()).split('\n')){if(!line.trim())continue;let m;try{m=JSON.parse(line)}catch(_){continue}if(m.event!=='message')continue;last=m.id;try{out.push(await decS(SH.key,m.message))}catch(_){}}return{list:out,last}}
+function shSetTrip(tp){const t=JSON.parse(JSON.stringify(tp));t.id='shared';t.shared=true;t.stops.forEach((s,i)=>s.id='sh'+i);D.trips=[t]}
+function shMerge(list){const d=SH.data,ed=n=>d.perms&&d.perms[n]==='edit',done=new Set(d.ev||[]);let ch=0,pt=null;
+ for(const q of list){const id=q.id||q.rid;if(!q.k||done.has(id))continue;
+  if(q.k==='patch'&&ed(q.from)&&q.at>SH.tripAt){SH.tripAt=q.at;pt=q.trip;SH.lastSent=JSON.stringify(q.trip)}
+  else if(q.k==='pay'&&!SH.kitty.pays.some(p=>p.id===q.id)&&!SH.kitty.del.includes(q.id)){SH.kitty.pays.push({id:q.id,who:q.who,amt:+q.amt,what:q.what||'',at:q.at,by:q.from});ch++}
+  else if(q.k==='unpay'&&!SH.kitty.del.includes(q.pid)){SH.kitty.del.push(q.pid);SH.kitty.pays=SH.kitty.pays.filter(p=>p.id!==q.pid);ch++}}
+ if(pt){shSetTrip(pt);ch++}return ch}
+async function shLive(){if(!SH||!SH.data)return;try{const ev=await shEvents(SH.since);SH.since=ev.last;const ch=shMerge(ev.list);const ae=document.activeElement;if(ch&&!(ae&&/INPUT|TEXTAREA|SELECT/.test(ae.tagName)&&P.contains(ae))){render();drawTrip()}}catch(_){}}
+var SHE={t:null};window.shLive=shLive;P.addEventListener('click',e=>{if(e.target.closest('button,[data-act],[data-kt],[data-pa],[data-sa]'))S.uAct=Date.now()},true);P.addEventListener('keydown',e=>{if(e.key==='Enter')S.uAct=Date.now()},true);
+function shEditSchedule(){if(!CANED())return;clearTimeout(SHE.t);SHE.t=setTimeout(shEditPush,1500)}
+async function shEditPush(){const t=tripById('shared');if(!t)return;const pay=sharePayload(t),js=JSON.stringify(pay);if(js===SH.lastSent)return;const q={k:'patch',id:uid(),from:SH.me,at:Date.now(),trip:pay};SH.lastSent=js;SH.tripAt=q.at;
+ try{localStorage.setItem('barr.shpatch.'+SHQ,JSON.stringify({...q,sent:Date.now()}))}catch(_){}
+ try{const nt=!SH.notAt||Date.now()-SH.notAt>600000;await shPost(q,false);if(nt){SH.notAt=Date.now();await fetch(NTFY+'/',{method:'POST',body:JSON.stringify({topic:SH.data.topic,title:'تعديل على '+SH.data.trip.name,message:SH.me+' عدّل الرحلة',tags:['pencil2']})}).catch(()=>{})}}catch(_){toast('التعديل انحفظ عندك — بيرسل لما يرجع النت')}}
+function memberBox(t){const d=SH.data;return`<div class="hero"><p style="margin:0">✏️ عندك صلاحية <b>التعديل المباشر</b> على رحلة ${esc(d.owner)} — أي تعديل تسويه يوصل لكل الأعضاء.</p><p class="note" style="margin:0">الأعضاء: ${[d.owner,...d.members].map(esc).join('، ')}</p></div>`}
+
 /* ---- trip undo/redo ---- */
 var UNDO={id:null,stack:[],redo:[],last:null,busy:false};
 function undoReset(t){UNDO.id=t.id;UNDO.stack=[];UNDO.redo=[];UNDO.last=JSON.stringify(t)}
@@ -1234,7 +1298,7 @@ function prepText(t,who){const L2=prepMerge(prepRows(t)).filter(x=>!who||x.who==
  for(const [w,arr] of Object.entries(by)){s+=`\n👤 ${w}:\n`;for(const [k,v] of Object.entries(CAT)){const a=arr.filter(x=>x.c===k);if(a.length)s+=`${v[1]} ${v[0]}: ${a.map(x=>(x.refs.every(r=>r.ok)?'✅ ':'')+x.n+(x.q.length?' ('+x.q.join(' + ')+')':'')).join('، ')}\n`}}
  const ms=mealsSorted(t).filter(m=>m.name||m.when);if(ms.length&&!who){const days=plan(t).days.length;s+=`\n🍽️ الوجبات:\n`+ms.map(m=>`• ${mealLabel(t,m,days)}${m.who?' — على '+m.who:''}`).join('\n')+'\n'}
  return s.trim()}
-function prepCard(t){const c=prepCount(t);if(SHARED){const me=SH.me,mine=prepMerge(prepRows(t)).filter(x=>x.who===me||x.who==='الكل');if(!c.meals&&!c.gear)return'';
+function prepCard(t){const c=prepCount(t);if(SHARED&&!CANED()){const me=SH.me,mine=prepMerge(prepRows(t)).filter(x=>x.who===me||x.who==='الكل');if(!c.meals&&!c.gear)return'';
   return`<div class="sec">الأكل والتجهيزات</div>${mine.length?`<div class="hero" style="gap:6px"><p style="margin:0"><b>اللي عليك يا ${esc(me)}</b></p>${prepListHTML(mine,false)}<button class="btn sm" data-pa="shareList" data-w="${esc(me)}">📤 أرسل قائمتي</button></div>`:`<p class="note">ما عليك شي محدد للحين.</p>`}
   <details><summary class="note">كل الوجبات والتجهيزات</summary>${prepMealsRO(t)}${prepListHTML(prepMerge(prepRows(t)),true)}</details>`}
  return`<div class="sec">الأكل والتجهيزات</div><button class="card" data-pa="open"><span class="t">🍖 الوجبات والتجهيزات وقائمة المشتريات</span><span class="m">${c.meals||c.gear?`<span>${c.meals} وجبات</span><span>${c.gear} تجهيزات</span><span>${c.done}/${c.items} جاهز</span>`:'<span>حدد الوجبات ومكوناتها والتجهيزات ومين يتكفل بكل شي</span>'}</span></button>`}
@@ -1274,7 +1338,7 @@ P.addEventListener('click',async e=>{const b=e.target.closest('[data-pa]');if(!b
  if(a==='open'){S.prepTab=S.prepTab||'meals';go('prep',t.id);return}
  if(a==='shareList'){const text=prepText(t,b.dataset.w||'');if(navigator.share){try{await navigator.share({title:'تجهيزات '+t.name,text});return}catch(er){if(er&&er.name==='AbortError')return}}
   try{await navigator.clipboard.writeText(text);toast('نسخت القائمة — الصقها في واتساب')}catch(_){location.href='https://wa.me/?text='+encodeURIComponent(text)}return}
- if(SHARED)return;t.meals=t.meals||[];t.gear=t.gear||[];
+ if(SHARED&&!CANED())return;t.meals=t.meals||[];t.gear=t.gear||[];
  if(a==='tab'){S.prepTab=b.dataset.v;vPrep();$('#panel').scrollTop=0}
  else if(a==='who'){S.prepWho=b.dataset.v;vPrep()}
  else if(a==='addMeal'){const k=b.dataset.v,tp=k&&MEALT[k],h=k==='قهوة وشاي'?'قهوة وسناك':k==='فطور بر'?'فطور':t.meals.some(m=>m.when==='غداء')?'عشاء':'غداء';
@@ -1285,7 +1349,7 @@ P.addEventListener('click',async e=>{const b=e.target.closest('[data-pa]');if(!b
  else if(a==='addItem'||a==='addGear')prepAdd(t,b)
  else if(a==='tick'){const k=b.dataset.k,x=prepMerge(prepRows(t)).find(y=>y.who+'|'+y.c+'|'+nrm(y.n)===k);if(x){const v=b.checked;x.refs.forEach(r=>r.ok=v);save();vPrep()}}
  else if(a==='untick'){prepRows(t).forEach(r=>delete r.it.ok);save();vPrep()}});
-P.addEventListener('click',e=>{const b=e.target.closest('[data-ma],[data-sa=role]');if(!b||S.view!=='trip'||SHARED)return;const t=tripById(S.id);if(!t)return;const si=b.closest('[data-i]');const s=si&&t.stops[+si.dataset.i];t.meals=t.meals||[];
+P.addEventListener('click',e=>{const b=e.target.closest('[data-ma],[data-sa=role]');if(!b||S.view!=='trip'||(SHARED&&!CANED()))return;const t=tripById(S.id);if(!t)return;const si=b.closest('[data-i]');const s=si&&t.stops[+si.dataset.i];t.meals=t.meals||[];
  if(b.dataset.sa==='role'){if(s&&(s.role==='lunch'||s.role==='night')&&!t.meals.some(m=>m.stop===s.id)){t.meals.push({id:uid(),stop:s.id,when:s.role==='lunch'?'غداء':'عشاء',name:'',who:'',items:[]});save();vTrip()}return}
  const a=b.dataset.ma,mid=(b.closest('[data-m]')||{dataset:{}}).dataset.m;
  if(a==='add'&&s){const has=t.meals.filter(m=>m.stop===s.id).map(m=>m.when);const w=s.role==='night'&&!has.includes('عشاء')?'عشاء':s.role==='lunch'&&!has.includes('غداء')?'غداء':has.includes('غداء')?'قهوة وسناك':'غداء';t.meals.push({id:uid(),stop:s.id,when:w,name:'',who:'',items:[]});save();vTrip();const l=P.querySelectorAll(`[data-i="${si.dataset.i}"] [data-ml=name]`);if(l.length)l[l.length-1].focus()}
@@ -1308,8 +1372,8 @@ const rawKey=k=>crypto.subtle.importKey('raw',ub64(k),'AES-GCM',false,['encrypt'
 async function encS(key,obj){const iv=crypto.getRandomValues(new Uint8Array(12));return b64u(iv)+'.'+b64u(await crypto.subtle.encrypt({name:'AES-GCM',iv},key,te.encode(JSON.stringify(obj))))}
 async function decS(key,s){const [a,b]=s.split('.');return JSON.parse(td.decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:ub64(a)},key,ub64(b))))}
 const rnd=n=>b64u(crypto.getRandomValues(new Uint8Array(n)));
-function sharePayload(t){const r5=x=>Math.round(x*1e5)/1e5;return{name:t.name,date:t.date,start:t.start,next:t.next,vo:t.vo,stops:t.stops.map(s=>({name:s.name,lat:r5(s.lat),lng:r5(s.lng),siteId:s.siteId||null,stay:+s.stay||0,role:s.role||'stop',mode:s.mode||'road',path:(s.path||[]).map(q=>({lat:r5(q.lat),lng:r5(q.lng)}))})),meals:(t.meals||[]).map(m=>{const i=m.stop?t.stops.findIndex(s=>s.id===m.stop):-1;return{...m,stop:i>=0?'sh'+i:null}}),gear:t.gear||[]}}
-function shareBasis(t){return JSON.stringify([sharePayload(t),(t.members||[]).map(m=>m.phone+m.name),(t.requests||[]).map(r=>r.rid+r.status),t.stops.map(s=>{const r=s.siteId&&latest(s.siteId);return r?r.id:''})])}
+function sharePayload(t){const r5=x=>Math.round(x*1e5)/1e5;return{name:t.name,date:t.date,start:t.start,next:t.next,vo:t.vo,stops:t.stops.map(s=>({name:s.name,lat:r5(s.lat),lng:r5(s.lng),siteId:s.siteId||null,stay:+s.stay||0,role:s.role||'stop',mode:s.mode||'road',note:s.note||'',path:(s.path||[]).map(q=>({lat:r5(q.lat),lng:r5(q.lng)}))})),meals:(t.meals||[]).map(m=>{const i=m.stop?t.stops.findIndex(s=>s.id===m.stop):-1;return{...m,stop:i>=0?'sh'+i:null}}),gear:t.gear||[]}}
+function shareBasis(t){return JSON.stringify([sharePayload(t),(t.members||[]).map(m=>m.phone+m.name+(m.perm||'')),t.kitty||null,(t.requests||[]).map(r=>r.rid+r.status),t.stops.map(s=>{const r=s.siteId&&latest(s.siteId);return r?r.id:''})])}
 async function shrink(u){if(!u)return null;return new Promise(res=>{const im=new Image();im.onload=()=>{const k=Math.min(1,480/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*k|0;c.height=im.height*k|0;c.getContext('2d').drawImage(im,0,0,c.width,c.height);res(c.toDataURL('image/jpeg',.7))};im.onerror=()=>res(null);im.src=u})}
 async function shareSites(t){const out=[],seen=new Set();for(const s of t.stops){if(!s.siteId||seen.has(s.siteId))continue;seen.add(s.siteId);const x=siteById(s.siteId);if(!x)continue;const r=latest(x.id);
   const pr=D.reports.filter(q=>q.siteId===x.id&&q.photos&&q.photos.length).sort((a,b)=>a.date<b.date?1:-1)[0];let ph=null;try{ph=pr?await shrink(await phGet(pr.photos[0])):null}catch(_){}
@@ -1319,19 +1383,19 @@ function shareSchedule(){clearTimeout(SHP.t);SHP.t=setTimeout(()=>{for(const t o
 async function publishShare(t){if(SHARED||SHP.busy||!syncTok())return false;SHP.busy=true;try{t.share=t.share||{};const sh=t.share;if(!sh.k)sh.k=rnd(32);if(!sh.topic)sh.topic='barr-'+rnd(12).replace(/[-_]/g,'x');
   const key=await rawKey(sh.k),salt=crypto.getRandomValues(new Uint8Array(16)),w=[];
   for(const m of t.members||[]){const pk=await phoneKey(m.phone,salt);w.push(await encS(pk,{k:sh.k,n:m.name}))}w.sort(()=>Math.random()-.5);
-  const data={owner:(D.ownerName||'أحمد'),trip:sharePayload(t),sites:await shareSites(t),members:(t.members||[]).map(m=>m.name),topic:sh.topic,dec:Object.fromEntries((t.requests||[]).filter(r=>r.status!=='pending').map(r=>[r.rid,r.status])),at:Date.now()};
+  const data={owner:(D.ownerName||'أحمد'),trip:sharePayload(t),sites:await shareSites(t),members:(t.members||[]).map(m=>m.name),topic:sh.topic,perms:Object.fromEntries((t.members||[]).map(m=>[m.name,m.perm||'req'])),kitty:t.kitty||{pays:[],del:[]},ev:sh.ev||[],dec:Object.fromEntries((t.requests||[]).filter(r=>r.status!=='pending').map(r=>[r.rid,r.status])),at:Date.now()};
   const body=JSON.stringify({v:2,s:b64u(salt),w,d:await encS(key,data)}),files={'barr-trip.json':{content:body}};
   if(sh.g)await gh('/gists/'+sh.g,{method:'PATCH',body:JSON.stringify({files})});else{const g=await gh('/gists',{method:'POST',body:JSON.stringify({description:'دروب أبو خالد — رحلة خاصة (مشفّرة)',public:false,files})});sh.g=g.id}
   sh.h=shareBasis(t);sh.at=Date.now();SHP.busy=false;save();return true}catch(e){SHP.busy=false;toast('ما قدرت أحدّث الرحلة المشاركة: '+(e.message||''));return false}}
 function ownerShareUI(t){const mem=t.members||[],reqs=(t.requests||[]).slice().sort((a,b)=>(a.status==='pending'?0:1)-(b.status==='pending'?0:1)||b.at-a.at);const pend=reqs.filter(r=>r.status==='pending').length;
  return`<div class="sec">أعضاء الرحلة ${mem.length?'('+mem.length+')':''}</div>
- ${mem.map(m=>`<div class="row" style="justify-content:space-between;border:1px solid var(--line);border-radius:12px;padding:8px 12px"><span><b>${esc(m.name)}</b> <span class="note" dir="ltr">0${esc(m.phone)}</span></span><button class="btn sm danger" data-act="rmMem" data-id="${esc(m.id)}" aria-label="حذف">✕</button></div>`).join('')}
+ ${mem.map(m=>`<div class="row" style="justify-content:space-between;border:1px solid var(--line);border-radius:12px;padding:8px 12px"><span><b>${esc(m.name)}</b> <span class="note" dir="ltr">0${esc(m.phone)}</span></span><select data-mperm="${esc(m.id)}" style="min-height:36px;max-width:150px" aria-label="صلاحية ${esc(m.name)}"><option value="req" ${m.perm!=='edit'?'selected':''}>🕓 يحتاج موافقتي</option><option value="edit" ${m.perm==='edit'?'selected':''}>✏️ يعدّل مباشرة</option></select><button class="btn sm danger" data-act="rmMem" data-id="${esc(m.id)}" aria-label="حذف">✕</button></div>`).join('')}
  <div class="row" style="flex-wrap:nowrap;gap:6px"><input id="memName" placeholder="الاسم" style="flex:1;min-width:0;min-height:44px"><input id="memPhone" inputmode="tel" dir="ltr" placeholder="05xxxxxxxx" style="flex:1;min-width:0;min-height:44px"><button class="btn" data-act="addMem">+ أضف</button></div>
  ${mem.length?`<button class="btn pri" data-act="shareLink">📤 أرسل رابط الرحلة للأعضاء</button><p class="note" style="margin:0">الرابط قصير، وما ينفتح إلا برقم جوال واحد من الأعضاء. الرحلة مشفّرة، والعضو يشوف الرحلة وفياضها بس ويقدر يطلب تعديل.</p>`:'<p class="note" style="margin:0">أضف أعضاء بالاسم ورقم الجوال، وبعدها يطلع لك زر إرسال الرابط.</p>'}
  ${t.share&&t.share.g?`<div class="sec">طلبات التعديل ${pend?`<span class="tag" style="background:#c2410c">${pend} جديد</span>`:''}</div>
  ${reqs.length?reqs.map(r=>{const af=t.stops[r.after];return`<div class="card" style="display:grid;gap:6px;text-align:start"><span class="t">${esc(r.from)} <span class="note">${new Date(r.at).toLocaleString('ar-SA-u-nu-latn',{dateStyle:'short',timeStyle:'short'})}</span></span>
   ${r.text?`<p style="margin:0">${esc(r.text)}</p>`:''}${r.pt?`<p class="note" style="margin:0">📍 يقترح إضافة نقطة${af?' بعد «'+esc(af.name)+'»':''} — <a href="https://www.google.com/maps?q=${r.pt[0]},${r.pt[1]}" target="_blank" rel="noopener" dir="ltr">${r.pt[0].toFixed(4)}, ${r.pt[1].toFixed(4)}</a></p>`:''}
-  ${r.status==='pending'?`<div class="row" style="gap:6px"><button class="btn sm pri" data-act="reqOk" data-id="${esc(r.rid)}">✓ قبول${r.pt?' وإضافة النقطة':''}</button><button class="btn sm danger" data-act="reqNo" data-id="${esc(r.rid)}">✕ رفض</button></div>`:`<span class="tag" style="background:${r.status==='accepted'?'#2f8a3e':'#8d847a'};justify-self:start">${r.status==='accepted'?'مقبول':'مرفوض'}</span>`}</div>`}).join(''):'<p class="note" style="margin:0">ما فيه طلبات بعد.</p>'}
+  ${r.status==='pending'?`<div class="row" style="gap:6px"><button class="btn sm pri" data-act="reqOk" data-id="${esc(r.rid)}">✓ قبول${r.pt?' وإضافة النقطة':''}</button><button class="btn sm danger" data-act="reqNo" data-id="${esc(r.rid)}">✕ رفض</button></div>`:`<span class="tag" style="background:${r.status==='accepted'?'#2f8a3e':r.status==='auto'?'#1d4ed8':'#8d847a'};justify-self:start">${r.status==='accepted'?'مقبول':r.status==='auto'?'✏️ تعديل مباشر':'مرفوض'}</span>`}</div>`}).join(''):'<p class="note" style="margin:0">ما فيه طلبات بعد.</p>'}
  <button class="btn sm ghost" data-act="pollReq">↻ تحقّق من طلبات جديدة</button>
  <details><summary class="note">🔔 إشعارات الطلبات على جوالك</summary><p class="note">ثبّت تطبيق <b>ntfy</b> المجاني من المتجر، وبعدين اضغط الزر تحت واشترك. كل ما طلب عضو تعديل يوصلك إشعار، والطلب نفسه يطلع لك هنا.</p>
  <a class="btn" href="ntfy://ntfy.sh/${esc(t.share.topic)}">اشترك في إشعارات هذي الرحلة</a><a class="note" href="${NTFY}/${esc(t.share.topic)}" target="_blank" rel="noopener">أو افتحها من المتصفح</a></details>`:''}`}
@@ -1343,9 +1407,9 @@ async function shareLink(t,btn){if(!syncTok()){toast('فعّل «المزامن�
 async function pollReqs(manual){if(SHARED)return;let n=0;
  for(const t of D.trips){if(!t.share||!t.share.topic||!t.share.k)continue;try{const r=await fetch(`${NTFY}/${t.share.topic}-d/json?poll=1&since=${t.share.since||'all'}`);if(!r.ok)continue;const key=await rawKey(t.share.k);t.requests=t.requests||[];
   for(const line of (await r.text()).split('\n')){if(!line.trim())continue;let m;try{m=JSON.parse(line)}catch(_){continue}if(m.event!=='message')continue;t.share.since=m.id;
-   try{const q=await decS(key,m.message);if(q&&q.rid&&!t.requests.some(x=>x.rid===q.rid)){t.requests.push({rid:q.rid,from:q.from,text:q.text||'',pt:q.pt||null,after:q.after,at:q.at||Date.now(),status:'pending'});n++}}catch(_){}}}catch(_){}}
- if(n){save();toast(`وصلك ${n} طلب تعديل على رحلاتك`);if(S.view==='trip'||S.view==='trips')render()}else if(manual)toast('ما فيه طلبات جديدة')}
-function decideReq(t,rid,ok){const r=(t.requests||[]).find(x=>x.rid===rid);if(!r)return;r.status=ok?'accepted':'rejected';
+   try{const q=await decS(key,m.message);if(q&&q.k){n+=ownerEvent(t,q);continue}if(q&&q.rid&&!t.requests.some(x=>x.rid===q.rid)){t.requests.push({rid:q.rid,from:q.from,text:q.text||'',pt:q.pt||null,after:q.after,at:q.at||Date.now(),status:'pending'});n++}}catch(_){}}}catch(_){}}
+ if(n){save();toast(`وصلك ${n} تحديث من أعضاء رحلاتك`);if(S.view==='trip'||S.view==='trips')render()}else if(manual)toast('ما فيه طلبات جديدة')}
+function decideReq(t,rid,ok){const r=(t.requests||[]).find(x=>x.rid===rid);if(!r)return;r.status=ok?'accepted':'rejected';if(ok&&r.patch){applyPatch(t,r.patch);delete r.patch}
  if(ok&&r.pt){const i=Math.min(Math.max(+r.after||0,0),t.stops.length-1);const s=mkStop('اقتراح '+r.from,r.pt[0],r.pt[1]);s.mode='off';t.stops.splice(i+1,0,s);if(t.stops[i+2])t.stops[i+2].path=[]}
  save();vTrip();drawTrip();toast(ok?'قبلت الطلب — يوصل العضو التحديث':'رفضت الطلب')}
 if(!SHARED){setTimeout(()=>pollReqs(false),2500);setInterval(()=>pollReqs(false),300000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')pollReqs(false)})}
@@ -1368,8 +1432,12 @@ async function shLogin(btn){const ph=normPhone($('#shPhone').value);if(ph.length
 async function shApply(G,o){document.body.classList.remove('locked');setTimeout(()=>map.invalidateSize(),60);const d=o.data;SH={G,me:o.me,key:o.key,data:d};
  D.sites=d.sites.map(s=>({id:s.id,name:s.name,lat:s.lat,lng:s.lng,region:s.region,access:s.access,approx:s.approx,permit:false,family:true}));
  D.reports=[];for(const s of d.sites){if(!s.date)continue;let photos=[];if(s.ph){const pid='shp-'+s.id;try{await phPut(pid,s.ph);photos=[pid]}catch(_){}}D.reports.push({id:'shr-'+s.id,siteId:s.id,status:s.st,date:s.date,source:s.src,text:s.text,link:'',photos})}
- const t=d.trip;t.id='shared';t.shared=true;t.stops.forEach((s,i)=>s.id='sh'+i);D.trips=[t];D.layers=[];S.filter='all';S.city='';
- const mine=shMine();let re=0;for(const q of mine){if(!d.dec[q.rid]&&Date.now()-q.sent>10*3600e3){await shPost(q,false);q.sent=Date.now();re++}}if(re)shSaveMine(mine);
+ shSetTrip(d.trip);D.layers=[];S.filter='all';S.city='';SH.canEdit=!!(d.perms&&d.perms[o.me]==='edit');SH.tripAt=d.at||0;SH.kitty=JSON.parse(JSON.stringify(d.kitty||{pays:[],del:[]}));SH.kitty.del=SH.kitty.del||[];SH.lastSent=JSON.stringify(d.trip);
+ const evd=new Set(d.ev||[]),loc=[];try{const lp=JSON.parse(localStorage.getItem('barr.shpatch.'+SHQ));if(lp&&lp.at>SH.tripAt&&!evd.has(lp.id)){loc.push(lp);if(Date.now()-lp.sent>10*3600e3){await shPost(lp,false).catch(()=>{});lp.sent=Date.now();localStorage.setItem('barr.shpatch.'+SHQ,JSON.stringify(lp))}}}catch(_){}
+ for(const q of shMine())if(q.k&&!evd.has(q.rid))loc.push(q);
+ try{const ev=await shEvents('all');SH.since=ev.last;shMerge(loc.concat(ev.list))}catch(_){shMerge(loc)}
+ setInterval(shLive,60000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')shLive()});
+ const mine=shMine();let re=0;for(const q of mine){if(!d.dec[q.rid]&&!(d.ev||[]).includes(q.rid)&&Date.now()-q.sent>10*3600e3){await shPost(q,false);q.sent=Date.now();re++}}if(re)shSaveMine(mine);
  drawSites();go('trip','shared');drawTrip()}
 const shMine=()=>{try{return JSON.parse(localStorage.getItem('barr.shreq.'+SHQ))||[]}catch(_){return[]}};
 const shSaveMine=a=>{try{localStorage.setItem('barr.shreq.'+SHQ,JSON.stringify(a))}catch(_){}};
@@ -1384,6 +1452,7 @@ function vSharedTrip(t){const d=SH.data,p=plan(t),mine=shMine();head(t.name,'ر�
   ${(t.meals||[]).filter(m=>m.stop===s.id).map(m=>`<div class="note">🍽️ ${esc(m.when||'وجبة')}${m.name?' — '+esc(m.name):''}${m.who?' · على '+esc(m.who):''}</div>`).join('')}
   ${s.siteId&&siteById(s.siteId)?`<button class="btn sm" data-act="shSite" data-id="${esc(s.siteId)}">تفاصيل ${esc(s.name)} ←</button>`:''}</div>`}).join('')}
  ${prepCard(t)}
+ ${kittyCard(t)}
  <div class="sec">اطلب تعديل على الرحلة</div>
  <textarea id="rqText" rows="3" placeholder="مثال: نأخر الانطلاق ساعة، أو نضيف وقفة في…" style="width:100%"></textarea>
  <label class="note">تبي تقترح نقطة جديدة؟ (اختياري) الصق إحداثياتها أو رابط قوقل:</label>
