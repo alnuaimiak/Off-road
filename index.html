@@ -417,37 +417,49 @@ function showFrame(){const f=radar.frames[radar.i];if(!f)return;const nl=L.tileL
 $('#bRadar').onclick=()=>{if(S.mode)setMode(null);tab('weather');if(!WM.on)wxOpen('rain');vWeather()};
 /* ---- spring mode (NASA GIBS: HLS 30m true color + MODIS NDVI) ---- */
 map.createPane('sAfter').style.zIndex=350;map.createPane('sBefore').style.zIndex=351;
-const SP={on:false,kind:'s2',after:today(),before:addDays(today(),-34),cmp:true,x:.5,la:null,lb:null};
+const SP={on:false,kind:'s2diff',after:today(),before:addDays(today(),-34),cmp:true,x:.5,la:null,lb:null};
 const GIBS='https://gibs.earthdata.nasa.gov/wms/epsg3857/best/wms.cgi';
 const LAY={hls:'HLS_S30_Nadir_BRDF_Adjusted_Reflectance',ndvi:'MODIS_Terra_NDVI_8Day'};
-const KIND={s2:'صورة ١٠ م',s2ndvi:'خضرة NDVI ١٠ م',hls:'HLS ٣٠ م',ndvi:'MODIS ٢٥٠ م'};
+const KIND={s2diff:'🌱 الربيع الجديد',s2ndvi:'خضرة NDVI ١٠ م',s2:'صورة ١٠ م',hls:'HLS ٣٠ م',ndvi:'MODIS ٢٥٠ م'};
 const S2X='https://sentinel.arcgis.com/arcgis/rest/services/Sentinel2/ImageServer/exportImage';
 const S2Layer=L.TileLayer.extend({getTileUrl(c){const ts=this.getTileSize();const P3=L.CRS.EPSG3857;
  const a=P3.project(this._map.unproject([c.x*ts.x,c.y*ts.y],c.z)),b=P3.project(this._map.unproject([(c.x+1)*ts.x,(c.y+1)*ts.y],c.z));
  const end=new Date(this.options.date+'T23:59:59Z').getTime(),start=end-(this.options.win||45)*864e5;
  const q=new URLSearchParams({bbox:[a.x,b.y,b.x,a.y].map(v=>v.toFixed(1)).join(','),bboxSR:'3857',imageSR:'3857',size:ts.x+','+ts.y,format:'jpgpng',transparent:'true',f:'image',time:start+','+end,
-  mosaicRule:JSON.stringify({mosaicMethod:'esriMosaicAttribute',sortField:'acquisitiondate',sortValue:this.options.date.replace(/-/g,'/'),ascending:true,where:'cloudcover <= 0.25',mosaicOperation:'MT_FIRST'}),
+  mosaicRule:JSON.stringify({mosaicMethod:'esriMosaicAttribute',sortField:'acquisitiondate',sortValue:this.options.date.replace(/-/g,'/'),ascending:true,where:'cloudcover <= 0.3',mosaicOperation:'MT_FIRST'}),
   renderingRule:JSON.stringify({rasterFunction:this.options.rf})});return S2X+'?'+q}});
 let s2err=0;const S2Q=S2X.replace('/exportImage','/query'),S2C={};
 async function s2Find(date){const c=map.getCenter(),k=date+'|'+c.lat.toFixed(1)+','+c.lng.toFixed(1);if(k in S2C)return S2C[k];
  const end=new Date(date+'T23:59:59Z').getTime(),q=new URLSearchParams({where:'cloudcover<=0.3',geometry:c.lng.toFixed(4)+','+c.lat.toFixed(4),geometryType:'esriGeometryPoint',inSR:'4326',spatialRel:'esriSpatialRelIntersects',time:(end-150*864e5)+','+end,outFields:'acquisitiondate,cloudcover',orderByFields:'acquisitiondate DESC',resultRecordCount:'1',returnGeometry:'false',f:'json'});
  try{const j=await(await fetch(S2Q+'?'+q)).json();const f=j.features&&j.features[0];const d=f?new Date(f.attributes.acquisitiondate).toISOString().slice(0,10):null;S2C[k]=d;return d}catch(_){return undefined}}
-function sat(date,pane,img){if((SP.kind==='s2'||SP.kind==='s2ndvi')&&img!==null){const l=new S2Layer('',{date:img||date,win:img?25:45,pane,rf:SP.kind==='s2'?'Natural Color with DRA':'NDVI Colormap',maxZoom:19,maxNativeZoom:16,opacity:SP.kind==='s2ndvi'?.85:1,attribution:'Sentinel-2: Copernicus / Esri'});
+const NDVI_RF={rasterFunction:'Stretch',rasterFunctionArguments:{StretchType:5,Statistics:[[-0.2,0.7,0.1,0.1]],Min:0,Max:255,DRA:false,UseGamma:false,Raster:{rasterFunction:'NDVI Raw'}},outputPixelType:'U8'};
+const S2Diff=L.GridLayer.extend({createTile(c,done){const t=document.createElement('canvas'),ts=this.getTileSize();t.width=ts.x;t.height=ts.y;const o=this.options;
+ const u=d=>{const l=new S2Layer('',{date:d,win:o.win,rf:'__'});l._map=this._map;l.getTileSize=()=>ts;return l.getTileUrl(c).replace(/renderingRule=[^&]*/,'renderingRule='+encodeURIComponent(JSON.stringify(NDVI_RF))).replace('format=jpgpng','format=png')};
+ const get=async d=>{const r=await fetch(u(d));const ct=r.headers.get('content-type')||'';if(!r.ok||!ct.startsWith('image'))throw new Error('s2');return createImageBitmap(await r.blob())};
+ Promise.all([get(o.a),get(o.b)]).then(([A,B])=>{const x=t.getContext('2d');x.drawImage(A,0,0,ts.x,ts.y);const da=x.getImageData(0,0,ts.x,ts.y);x.clearRect(0,0,ts.x,ts.y);x.drawImage(B,0,0,ts.x,ts.y);const db=x.getImageData(0,0,ts.x,ts.y);
+  const out=x.createImageData(ts.x,ts.y),k=0.9/255;for(let i=0;i<da.data.length;i+=4){if(!da.data[i+3]||!db.data[i+3])continue;const na=da.data[i]*k-0.2,nb=db.data[i]*k-0.2,d=na-nb;
+   if(d>0.05&&na>0.12){const s=Math.min(1,(d-0.05)/0.2);out.data[i]=30;out.data[i+1]=200-60*s;out.data[i+2]=40;out.data[i+3]=110+140*s}
+   else if(d<-0.07&&nb>0.12){out.data[i]=190;out.data[i+1]=90;out.data[i+2]=30;out.data[i+3]=120}}
+  x.putImageData(out,0,0);done(null,t)}).catch(e=>{if(++s2err===3)toast('ما قدرت أحسب الفرق — جرّب «خضرة NDVI ١٠ م»');done(null,t)});return t}});
+window.barrS2Diff=S2Diff;
+function sat(date,pane,img){if((SP.kind==='s2'||SP.kind==='s2ndvi')&&img!==null){const l=new S2Layer('',{date:img||date,win:img?25:45,pane,rf:SP.kind==='s2'?'Natural Color':'NDVI Colormap',maxZoom:19,maxNativeZoom:16,opacity:SP.kind==='s2ndvi'?.85:1,attribution:'Sentinel-2: Copernicus / Esri'});
  l.on('tileerror',()=>{if(++s2err===4)toast('صور سنتينل-٢ ما تحمّلت — جرب HLS ٣٠ م')});return l}return gibs(date,pane)}
 function gibs(date,pane){return L.tileLayer.wms(GIBS,{layers:LAY[SP.kind]||LAY.hls,format:'image/png',transparent:true,time:date,pane,uppercase:true,maxZoom:19,opacity:SP.kind==='ndvi'?.8:1,attribution:'<a href="https://earthdata.nasa.gov/gibs" target="_blank">NASA GIBS</a>'})}
 let spSeq=0;
 async function springApply(){const seq=++spSeq;[SP.la,SP.lb].forEach(l=>l&&map.removeLayer(l));SP.la=SP.lb=null;const on=SP.on;
  $('#bSpring').classList.toggle('on',on);$('#divider').classList.toggle('on',on&&SP.cmp);$('#lblA').classList.toggle('on',on);$('#lblB').classList.toggle('on',on&&SP.cmp);
  if(!on){clipReset();return}
- s2err=0;const s2=SP.kind==='s2'||SP.kind==='s2ndvi';$('#lblA').textContent=(SP.cmp?'بعد: ':'')+SP.after+' ✎';$('#lblB').textContent='قبل: '+SP.before+' ✎';
- let ia,ib;if(s2){[ia,ib]=await Promise.all([s2Find(SP.after),SP.cmp?s2Find(SP.before):null]);if(seq!==spSeq)return;}
+ s2err=0;const s2=SP.kind==='s2'||SP.kind==='s2ndvi'||SP.kind==='s2diff';$('#lblA').textContent=(SP.cmp?'بعد: ':'')+SP.after+' ✎';$('#lblB').textContent='قبل: '+SP.before+' ✎';
+ let ia,ib;if(s2){[ia,ib]=await Promise.all([s2Find(SP.after),SP.cmp||SP.kind==='s2diff'?s2Find(SP.before):null]);if(seq!==spSeq)return;}
  const tag=(d,img)=>!s2||img===undefined?d:img===null?d+' · ما فيه صورة سنتينل — HLS':img===d?d:d+' · صورة '+img.slice(5);
+ if(SP.kind==='s2diff'){if(!ia||!ib){toast('ما لقيت صور كافية للمقارنة هنا — جرّب تواريخ ثانية');}else{SP.la=new S2Diff({pane:'sAfter',a:ia,b:ib,win:25,maxNativeZoom:16,maxZoom:19,attribution:'Sentinel-2: Copernicus / Esri'}).addTo(map)}
+  $('#lblA').textContent='الربيع الجديد: '+(ib||SP.before).slice(5)+' ← '+(ia||SP.after).slice(5)+' ✎';$('#lblB').textContent='قبل: '+(ib?ib:SP.before)+' ✎';$('#divider').classList.remove('on');SP.ctr=map.getCenter();clipReset();return}
  SP.la=sat(SP.after,'sAfter',ia).addTo(map);$('#lblA').textContent=(SP.cmp?'بعد: ':'')+tag(SP.after,ia)+' ✎';SP.imgA=ia;
  if(SP.cmp){SP.lb=sat(SP.before,'sBefore',ib).addTo(map);$('#lblB').textContent='قبل: '+tag(SP.before,ib)+' ✎';SP.imgB=ib}
  if(s2&&ia&&ia<addDays(SP.after,-12))toast('أحدث صورة سنتينل صافية لهالمكان بتاريخ '+ia+' — للأحدث جرّب HLS ٣٠ م');
  if(s2&&SP.cmp&&ia&&ia===ib)toast('التاريخين يطلعون نفس الصورة ('+ia+') — باعد بينهم');
  SP.ctr=map.getCenter();clipUpdate()}
-map.on('moveend',()=>{if(!SP.on||!(SP.kind==='s2'||SP.kind==='s2ndvi')||!SP.ctr)return;if(map.distance(SP.ctr,map.getCenter())>25000){clearTimeout(SP.mt);SP.mt=setTimeout(springApply,600)}});
+map.on('moveend',()=>{if(!SP.on||!/^s2/.test(SP.kind)||!SP.ctr)return;if(map.distance(SP.ctr,map.getCenter())>25000){clearTimeout(SP.mt);SP.mt=setTimeout(springApply,600)}});
 for(const [id,key] of [['lblA','after'],['lblB','before']]){const lb=$('#'+id);lb.style.pointerEvents='auto';lb.style.cursor='pointer';lb.title='اضغط لتغيير التاريخ';
  ['mousedown','touchstart','dblclick'].forEach(ev=>lb.addEventListener(ev,e=>e.stopPropagation()));
  lb.addEventListener('click',e=>{e.stopPropagation();const inp=document.createElement('input');inp.type='date';inp.max=today();inp.value=SP[key];inp.style.cssText='position:fixed;opacity:0;pointer-events:none;top:50%;left:50%';document.body.appendChild(inp);
@@ -610,11 +622,12 @@ function vSpring(){head('وضع الربيع','صور أقمار صناعية ح
  P.innerHTML=`<div class="hero"><p style="margin:0">قارن الروضة بين تاريخين: اسحب الخط في الخريطة يمين ويسار. الخضرة اللي تطلع في «بعد» وما كانت في «قبل» هي الربيع.</p></div>
  <div class="seg" style="grid-template-columns:1fr 1fr;grid-auto-flow:row">${Object.entries(KIND).map(([k,v])=>`<button data-act="spKind" data-id="${k}" aria-pressed="${SP.kind===k}">${v}</button>`).join('')}</div>
  ${SP.kind==='s2'?'<p class="note">سنتينل-٢ بدقة ١٠ م، أعلى دقة مجانية متاحة. يعرض أحدث صورة صافية قبل التاريخ اللي تختاره، وتاريخ الصورة الفعلي يطلع على الخريطة. تقدر تضغط على تاريخ «قبل» أو «بعد» فوق الخريطة وتغيّره مباشرة. كبّر لين تشوف الروضة، ولو كبّرت زيادة تصير الصورة مموهة لأن البكسل ١٠ أمتار.</p>':''}
+ ${SP.kind==='s2diff'?'<div class="row" style="gap:10px;font-size:13px"><span><b style="color:#1ea028">■</b> خضرة جديدة (ربيع)</span><span><b style="color:#be5a1e">■</b> خضرة اختفت</span></div><p class="note">يقارن مؤشر الخضرة بين التاريخين بدقة ١٠ م ويلوّن بس اللي تغيّر: الأخضر = عشب طلع بعد «قبل». الشجر الدائم ما يتلون لأنه موجود في الصورتين. اختر «قبل» قبل المطر و«بعد» آخر تاريخ.</p>':''}
  ${SP.kind==='s2ndvi'?'<div style="display:grid;gap:4px"><div class="ndviLeg"></div><div class="row" style="justify-content:space-between;font-size:12.5px;color:var(--mute)"><span>رمل وصخر</span><span>خضرة كثيفة</span></div></div><p class="note">مؤشر الخضرة من سنتينل-٢ بدقة ١٠ م: الأخضر الغامق ربيع كثيف. أوضح طريقة تكشف فيها الربيع وتقارن بين تاريخين.</p>':''}
  ${SP.kind==='ndvi'?'<div style="display:grid;gap:4px"><div class="ndviLeg"></div><div class="row" style="justify-content:space-between;font-size:12.5px;color:var(--mute)"><span>رمل وصخر</span><span>خضرة كثيفة</span></div></div><p class="note">دقته ٢٥٠ م ويتحدث كل ٨ أيام. مناسب للفياض الكبيرة والقيعان.</p>':''}${SP.kind==='hls'?'<p class="note">دقته ٣٠ م وتمر الأقمار كل ٢–٣ أيام. كبّر الخريطة على الروضة. إذا طلعت الصورة فاضية أو فيها غيوم، غيّر التاريخ يوم أو يومين.</p>':''}
  <label class="f">${SP.cmp?'التاريخ «بعد»':'التاريخ'}<div class="row" style="flex-wrap:nowrap"><button class="btn sm" data-act="spDay" data-id="1" aria-label="اليوم التالي">+</button><input type="date" id="spAfter" value="${SP.after}" max="${today()}" style="flex:1;width:100%"><button class="btn sm" data-act="spDay" data-id="-1" aria-label="اليوم السابق">−</button></div></label>
- <button class="chip" data-act="spCmp" aria-pressed="${SP.cmp}" style="justify-self:start">قارن مع تاريخ قبل</button>
- ${SP.cmp?`<label class="f">التاريخ «قبل»<input type="date" id="spBefore" value="${SP.before}" max="${today()}"></label>
+ ${SP.kind==='s2diff'?'':`<button class="chip" data-act="spCmp" aria-pressed="${SP.cmp}" style="justify-self:start">قارن مع تاريخ قبل</button>`}
+ ${SP.cmp||SP.kind==='s2diff'?`<label class="f">التاريخ «قبل»<input type="date" id="spBefore" value="${SP.before}" max="${today()}"></label>
  <div class="chips" style="flex-wrap:wrap">${qb.map(([d,t])=>`<button class="chip" data-act="spQuick" data-id="${d}">${t}</button>`).join('')}</div>`:''}
  <button class="btn ghost" data-act="spOff">إيقاف وضع الربيع</button>
  <p class="note">الصور من سنتينل-٢ (كوبرنيكوس، عبر Esri) وNASA GIBS. خرائط قوقل ما تسمح بعرض صورها داخل تطبيقات ثانية، وصورها ما لها تاريخ تقارن فيه.</p>`;
