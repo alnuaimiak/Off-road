@@ -416,7 +416,7 @@ function showFrame(){const f=radar.frames[radar.i];if(!f)return;const nl=L.tileL
  nl.addTo(map);const old=radar.layer;radar.layer=nl;if(old)setTimeout(()=>map.removeLayer(old),350);const d=new Date(f.time*1000);$('#rTime').textContent=fmt(d.getHours()*60+d.getMinutes())}
 $('#bRadar').onclick=()=>{if(S.mode)setMode(null);tab('weather');if(!WM.on)wxOpen('rain');vWeather()};
 /* ---- spring mode (NASA GIBS: HLS 30m true color + MODIS NDVI) ---- */
-map.createPane('sAfter').style.zIndex=350;map.createPane('sBefore').style.zIndex=351;
+{const RP=map.getPane('rotatePane')||map._rotatePane||undefined;map.createPane('sAfter',RP).style.zIndex=350;map.createPane('sBefore',RP).style.zIndex=351}
 const SP={on:false,kind:'s2diff',after:today(),before:addDays(today(),-34),cmp:true,x:.5,la:null,lb:null};
 const GIBS='https://gibs.earthdata.nasa.gov/wms/epsg3857/best/wms.cgi';
 const LAY={hls:'HLS_S30_Nadir_BRDF_Adjusted_Reflectance',ndvi:'MODIS_Terra_NDVI_8Day'};
@@ -1064,7 +1064,10 @@ setBase(base);drawSites();drawLayers();render();
 for(const k of Object.keys(DSK))if(OV.on[k])setOv(k,true);
 const b0=L.latLngBounds(D.sites.map(s=>[s.lat,s.lng]));if(b0.isValid())map.fitBounds(b0,{padding:[30,30]});
 loadWeather();
-if('serviceWorker' in navigator&&location.protocol==='https:'&&!IN_FRAME)navigator.serviceWorker.register('sw.js').catch(()=>{});
+if('serviceWorker' in navigator&&location.protocol==='https:'&&!IN_FRAME){const had=!!navigator.serviceWorker.controller;let pend=false;
+ const reloadNow=()=>{const ae=document.activeElement;if(document.visibilityState==='visible'&&!(ae&&/INPUT|TEXTAREA/.test(ae.tagName))){location.reload()}else pend=true};
+ navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had)reloadNow()});
+ navigator.serviceWorker.register('sw.js').then(reg=>{document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){if(pend)location.reload();else reg.update().catch(()=>{})}});setInterval(()=>reg.update().catch(()=>{}),30*60e3)}).catch(()=>{})}
 const netState=()=>{if(!navigator.onLine)toast('أنت بدون إنترنت — تشتغل بآخر بيانات وخرائط محفوظة')};window.addEventListener('offline',netState);window.addEventListener('online',()=>toast('رجع الإنترنت'));if(!navigator.onLine)setTimeout(netState,800);
 /* ---- sync between devices: secret GitHub Gist ---- */
 var SY={busy:false,timer:null,last:0,gist:null,err:''};
