@@ -1,5 +1,5 @@
 /* دفتر البر — service worker: يشغّل التطبيق بدون إنترنت */
-const V='barr-v22';
+const V='barr-v23';
 const SHELL=['./','./index.html','./manifest.json','./reserves.json','./icon-192.png','./icon-512.png','./logo-112.png','./icon-maskable-512.png','https://unpkg.com/leaflet@1.9.4/dist/leaflet.js'];
 const TILE_HOSTS=['server.arcgisonline.com','tile.opentopomap.org','a.tile.opentopomap.org','b.tile.opentopomap.org','c.tile.opentopomap.org','tile.openstreetmap.org'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>Promise.all(SHELL.map(u=>c.add(new Request(u,{mode:u.startsWith('http')?'no-cors':'same-origin'})).catch(()=>{}))))); self.skipWaiting()});
