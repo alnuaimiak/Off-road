@@ -594,7 +594,7 @@ function back(){qClose();const h=hist.pop();if(h){S.view=h[0];S.id=h[1]}else{S.v
 $('#back').onclick=back;
 function tab(t){qClose();S.tab=t;hist.length=0;document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-current',b.dataset.tab===t));
  if(t==='add'){S.form={status:'spring',date:today()}}go(t,null,false);if(t==='weather')loadWeather()}
-document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{if(S.mode)setMode(null);tab(b.dataset.tab)});
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{if(S.mode)setMode(null);const ap=$('#app');if(ap.classList.contains('full')){ap.classList.remove('full');setTimeout(()=>map.invalidateSize(),60)}tab(b.dataset.tab)});
 
 function setMode(m,arg=null){S.mode=m;S.arg=arg;const txt={pick:'اضغط على مكان الروضة في الخريطة',addStop:'اضغط على الخريطة أو على روضة لإضافتها للرحلة',draw:'ارسم الطريق البرّي: اضغط على الخريطة بالترتيب',move:'اضغط على المكان الصحيح للروضة',moveStop:'اضغط على المكان الجديد للنقطة'}[m];
  $('#banner').classList.toggle('on',!!m);$('#bText').textContent=txt||'';$('#bUndo').style.display=(m==='draw'||m==='addStop')?'':'none';
