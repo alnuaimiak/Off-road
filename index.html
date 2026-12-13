@@ -270,7 +270,7 @@ function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clea
 const isMobile=()=>matchMedia('(max-width:860px)').matches;
 
 const ST={spring:{t:'مربعة',c:'#2f8a3e'},flood:{t:'سيل بعد المطر',c:'#1f6fb2'},sprout:{t:'بداية خضرة',c:'#8fbf45'},dry:{t:'جافة',c:'#a8865f'},none:{t:'بدون تغطية',c:'#8d847a'}};
-const ROLES={stop:'وقفة',lunch:'غداء',night:'مبيت'};
+const ROLES={stop:'وقفة',entry:'مدخل',lunch:'غداء',night:'مبيت'};
 
 /* ================= data ================= */
 const LS='barr.data.v1';
@@ -594,7 +594,13 @@ function rteChanged(t,s){if(s.mode!=='road')s.viaTracks=false;save();drawTrip();
 function rteInsert(t,i,ll){const s=t.stops[i],a=t.stops[i-1],arr=rteArr(s),C=[a,...arr,s];let best=0,bd=1e9;const k=Math.cos(ll.lat*Math.PI/180);
  for(let j=0;j<C.length-1;j++){const ax=C[j].lng*k,ay=C[j].lat,bx=C[j+1].lng*k,by=C[j+1].lat,px=ll.lng*k,py=ll.lat;const dx=bx-ax,dy=by-ay,L2=dx*dx+dy*dy;let u=L2?((px-ax)*dx+(py-ay)*dy)/L2:0;u=Math.max(0,Math.min(1,u));const d=Math.hypot(px-ax-u*dx,py-ay-u*dy);if(d<bd){bd=d;best=j}}
  arr.splice(best,0,{lat:+ll.lat.toFixed(6),lng:+ll.lng.toFixed(6)});rteChanged(t,s)}
-function rteHandles(t,i){const s=t.stops[i],a=t.stops[i-1],arr=rteArr(s),C=[a,...arr,s];
+function rteSplit(t,i,ll){const s=t.stops[i],a=t.stops[i-1],lg=plan(t).rows[i].leg;const geo=lg.geo&&lg.geo.length?lg.geo:[[a.lat,a.lng],...(s.path||[]).map(q=>[q.lat,q.lng]),[s.lat,s.lng]];
+ let best=null,bd=1e9;const k=Math.cos(ll.lat*Math.PI/180);for(let j=0;j<geo.length-1;j++){const ax=geo[j][1]*k,ay=geo[j][0],bx=geo[j+1][1]*k,by=geo[j+1][0],px=ll.lng*k,py=ll.lat;const dx=bx-ax,dy=by-ay,L2=dx*dx+dy*dy;let u=L2?((px-ax)*dx+(py-ay)*dy)/L2:0;u=Math.max(0,Math.min(1,u));const d=Math.hypot(px-ax-u*dx,py-ay-u*dy);if(d<bd){bd=d;best=[ay+u*dy,(ax+u*dx)/k]}}
+ const far=bd*111>1.5;const pt=far?[ll.lat,ll.lng]:best;
+ const nm=(prompt('وش اسم النقطة؟',(far?'نقطة ':'مدخل ')+s.name)||'').trim();if(!nm)return;
+ const e=mkStop(nm,+pt[0].toFixed(6),+pt[1].toFixed(6));e.stay=0;e.role='entry';e.mode=s.mode;e.via=s.mode==='road'?[]:[];if(s.mode!=='road'){e.path=(s.path||[]).slice();}
+ t.stops.splice(i,0,e);s.mode='off';s.path=[];s.via=[];s.viaTracks=false;save();setMode('rte',s.id);drawTrip();render();toast(`«${nm}» صارت نقطة على المسار — الحين اضغط على الخريطة ترسم الطريق منها لـ«${s.name}»`)}
+function rteHandles(t,i){const s=t.stops[i],a=t.stops[i-1],arr=rteArr(s),C=[a,...arr,s];if(s.mode==='road')return;
  const ic=(cls)=>L.divIcon({className:'',html:`<div class="${cls}"></div>`,iconSize:[26,26],iconAnchor:[13,13]});
  arr.forEach((q,j)=>{const m=L.marker([q.lat,q.lng],{draggable:true,icon:ic('rteH'),keyboard:false,zIndexOffset:900}).addTo(tripLayer);
   m.on('dragend',()=>{const ll=m.getLatLng();arr[j]={lat:+ll.lat.toFixed(6),lng:+ll.lng.toFixed(6)};rteChanged(t,s)});
@@ -612,7 +618,7 @@ function tab(t){qClose();S.tab=t;hist.length=0;document.querySelectorAll('nav bu
  if(t==='add'){S.form={status:'spring',date:today()}}go(t,null,false);if(t==='weather')loadWeather()}
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{if(S.mode)setMode(null);const ap=$('#app');if(ap.classList.contains('full')){ap.classList.remove('full');setTimeout(()=>map.invalidateSize(),60)}tab(b.dataset.tab)});
 
-function setMode(m,arg=null){S.mode=m;S.arg=arg;const txt={pick:'اضغط على مكان الروضة في الخريطة',addStop:'اضغط على الخريطة أو على روضة لإضافتها للرحلة',draw:'ارسم الطريق البرّي: اضغط على الخريطة بالترتيب',move:'اضغط على المكان الصحيح للروضة',moveStop:'اضغط على المكان الجديد للنقطة',rte:'اسحب النقاط البيضا لتعديل المسار · اضغط على الخريطة تضيف نقطة · اضغط على نقطة تحذفها'}[m];
+function setMode(m,arg=null){S.mode=m;S.arg=arg;const txt={pick:'اضغط على مكان الروضة في الخريطة',addStop:'اضغط على الخريطة أو على روضة لإضافتها للرحلة',draw:'ارسم الطريق البرّي: اضغط على الخريطة بالترتيب',move:'اضغط على المكان الصحيح للروضة',moveStop:'اضغط على المكان الجديد للنقطة',rte:'ارسم الطريق اليدوي: اضغط على الخريطة تضيف نقاط بالترتيب · اسحب النقطة تعدّلها · اضغط عليها تحذفها',rteS:'اضغط على المسار من النقطة اللي تبي تبدأ منها الطريق اليدوي (مثل مدخل الروضة)'}[m];
  $('#banner').classList.toggle('on',!!m);$('#bText').textContent=txt||'';$('#bUndo').style.display=(m==='draw'||m==='addStop')?'':'none';
  $('#map').style.cursor=m?'crosshair':'';if(m&&isMobile()&&$('#app').classList.contains('full')===false){$('#app').classList.add('full');setTimeout(()=>map.invalidateSize(),60)}
  if(!m&&isMobile()){$('#app').classList.remove('full');setTimeout(()=>map.invalidateSize(),60)}drawTrip()}
@@ -639,7 +645,8 @@ function onMapTap(ll){const lat=+ll.lat.toFixed(6),lng=+ll.lng.toFixed(6);
  if(S.mode==='move'){const s=siteById(S.arg);setMode(null);if(s){s.lat=lat;s.lng=lng;s.approx=false;save();drawSites();render();toast('تم تعديل الموقع')}return}
  if(S.mode==='moveStop'){const t=tripById(S.id),s=t&&t.stops.find(x=>x.id===S.arg);setMode(null);if(s){const i=t.stops.indexOf(s);s.lat=lat;s.lng=lng;s.siteId=null;s.path=[];s.via=[];s.viaTracks=false;if(t.stops[i+1]){t.stops[i+1].path=[];t.stops[i+1].via=[]}save();render();drawTrip();toast('تم نقل «'+s.name+'»')}return}
  if(S.mode==='addStop'){const t=tripById(S.id);addStop(mkStop('نقطة '+(t.stops.length+1),lat,lng));return}
- if(S.mode==='rte'){const t=tripById(S.id);const i=t?t.stops.findIndex(x=>x.id===S.arg):-1;if(i>0)rteInsert(t,i,{lat,lng});return}
+ if(S.mode==='rteS'){const t=tripById(S.id);const i=t?t.stops.findIndex(x=>x.id===S.arg):-1;if(i>0)rteSplit(t,i,{lat,lng});return}
+ if(S.mode==='rte'){const t=tripById(S.id);const i=t?t.stops.findIndex(x=>x.id===S.arg):-1;if(i>0){const s=t.stops[i];if(s.mode==='road'){s.mode='off';s.path=[];s.via=[]}rteInsert(t,i,{lat,lng})}return}
  if(S.mode==='draw'){const t=tripById(S.id);const s=t&&t.stops.find(x=>x.id===S.arg);if(s){s.path.push({lat,lng});save();drawTrip()}return}}
 function addStop(st){const t=tripById(S.id);if(!t)return;const l=t.stops[t.stops.length-1];if(l&&hav(l,st)<25&&st.siteId)st.mode='off';t.stops.push(st);save();drawTrip();render();toast('أُضيفت: '+st.name)}
 
@@ -822,7 +829,7 @@ function vTrip(){const t=tripById(S.id);if(!t){back();return}if(t.shared&&!CANED
   ${i>0?resBadge(s.lat,s.lng):''}
   ${stopMeals(t,s)}
   <div class="row">${i>0&&i<last&&s.role!=='night'?`<label class="note" style="display:flex;align-items:center;gap:6px">المدة<input type="number" min="0" step="5" data-sf="stay" value="${+s.stay||0}">دقيقة</label>`:''}
-   ${i>0?`<button class="btn sm" data-sa="rte">✏️ عدّل المسار${(s.mode==='road'?(s.via||[]):(s.path||[])).length?' ('+(s.mode==='road'?s.via:s.path).length+')':''}</button>${(s.mode==='road'&&(s.via||[]).length)?'<button class="btn sm ghost" data-sa="rteReset">↺ المسار الأصلي</button>':''}`:''}
+   ${i>0?`<button class="btn sm" data-sa="rte">✏️ ${s.mode==='road'?'عدّل المسار يدويًا من نقطة':'عدّل نقاط المسار'+((s.path||[]).length?' ('+s.path.length+')':'')}</button>${(s.mode==='road'&&(s.via||[]).length)?'<button class="btn sm ghost" data-sa="rteReset">↺ المسار الأصلي</button>':''}`:''}
    ${i>0&&s.mode==='off'?`<button class="btn sm org" data-sa="trk">🟧 ${s.viaTracks?'أعد الاقتراح':'اقترح عبر الدروب'}</button><button class="btn sm" data-sa="draw">${(s.path||[]).length?'عدّل الرسم':'ارسم بيدك'}</button>`:''}
    <span style="flex:1"></span><button class="btn sm" data-gaia="${s.lat},${s.lng}" data-gn="${esc(s.name)}" aria-label="افتح في Gaia" title="افتح في Gaia">🧭</button><button class="btn sm" data-sa="up" ${i===0?'disabled':''} aria-label="لفوق">↑</button><button class="btn sm" data-sa="dn" ${i===last?'disabled':''} aria-label="لتحت">↓</button><button class="btn sm danger" data-sa="rm" aria-label="حذف">✕</button></div></div>`}).join('')}
  ${t.stops.length?psBox('add','🔎 + أضف نقطة: اكتب اسم مدينة أو فيضة…'):''}
@@ -1022,7 +1029,7 @@ function stopAct(b){if(stopExtra(b))return;const t=tripById(S.id);const i=+b.clo
  else if(a==='up'&&i>0){[t.stops[i-1],t.stops[i]]=[t.stops[i],t.stops[i-1]];clr(i-1);clr(i);clr(i+1)}
  else if(a==='dn'&&i<t.stops.length-1){[t.stops[i+1],t.stops[i]]=[t.stops[i],t.stops[i+1]];clr(i);clr(i+1);clr(i+2)}
  else if(a==='rm'){t.stops.splice(i,1);clr(i)}
- else if(a==='rte'){setMode('rte',s.id);const pts=[t.stops[i-1],...rteArr(s),s];map.fitBounds(L.latLngBounds(pts.map(q=>[q.lat,q.lng])),{padding:[60,60]});drawTrip();if(isMobile())toast('اسحب النقاط البيضا، أو اضغط على الخريطة تضيف نقطة تحويل')}
+ else if(a==='rte'){s.via=[];setMode(s.mode==='road'?'rteS':'rte',s.id);const pts=[t.stops[i-1],...rteArr(s),s];map.fitBounds(L.latLngBounds(pts.map(q=>[q.lat,q.lng])),{padding:[60,60]});drawTrip();toast(s.mode==='road'?'اضغط على المسار من وين يبدأ الطريق اليدوي':'اضغط على الخريطة تضيف نقاط، واسحبها تعدّلها')}
  else if(a==='rteReset'){s.via=[];save();vTrip();drawTrip();toast('رجع المسار الأصلي')}
  else if(a==='draw'){s.viaTracks=false;setMode('draw',s.id);const pts=[t.stops[i-1],...s.path,s];map.fitBounds(L.latLngBounds(pts.map(q=>[q.lat,q.lng])),{padding:[50,50]})}
  save();vTrip();drawTrip()}
