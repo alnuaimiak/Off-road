@@ -987,6 +987,7 @@ P.addEventListener('click',e=>{const b=e.target.closest('[data-act],[data-sa]');
  else if(a==='shSite'){go('site',id)}
  else if(a==='shLogin'){shLogin(b)}
  else if(a==='sendReq'){sendReq(b)}
+ else if(a==='claim'){claimSend(b.dataset.t,id)}
  else if(a==='gpx'){const t=tripById(S.id);dl(safeName(t.name)+'.gpx',tripGpx(t),'application/gpx+xml');toast('افتح الملف واختر Gaia GPS')}
  else if(a==='delTrip'){if(b.dataset.sure){D.trips=D.trips.filter(t=>t.id!==S.id);save();hist.length=0;go('trips',null,false);tripLayer.clearLayers()}else{b.dataset.sure=1;b.textContent='متأكد؟ اضغط مرة ثانية'}}
  else if(a==='setSt'){keep();S.form.status=id;render()}
@@ -1277,31 +1278,36 @@ P.addEventListener('click',async e=>{const b=e.target.closest('[data-kt]');if(!b
 /* owner: apply an editor's patch */
 function applyPatch(t,P2){const old=t.stops;t.stops=(P2.stops||[]).map(ps=>{const o=old.find(s=>s.name===ps.name&&Math.abs(s.lat-ps.lat)<2e-4&&Math.abs(s.lng-ps.lng)<2e-4);return{...(o||{}),id:o?o.id:uid(),name:ps.name,lat:+ps.lat,lng:+ps.lng,siteId:ps.siteId||null,stay:+ps.stay||0,role:ps.role||'stop',mode:ps.mode||'road',path:ps.path||[],via:ps.via||[],note:ps.note||''}});
  t.meals=(P2.meals||[]).map(m=>{const i=m.stop&&/^sh\d+$/.test(m.stop)?+m.stop.slice(2):-1;return{...m,stop:i>=0&&t.stops[i]?t.stops[i].id:null}});t.gear=P2.gear||[];for(const k of['name','date','start','next'])if(P2[k])t[k]=P2[k]}
+function claimApply(t,q){const L2=q.t==='g'?(t.gear||[]):(t.meals||[]);const o=L2.find(x=>x.id===q.oid);if(!o)return false;const cur=o.who||'';if(q.who&&q.who===q.from&&(!cur||cur===q.from)){o.who=q.who;return true}if(!q.who&&cur===q.from){o.who='';return true}return false}
 function ownerEvent(t,q){const sh=t.share;sh.ev=sh.ev||[];const id=q.id||q.rid;if(sh.ev.includes(id))return 0;sh.ev.push(id);if(sh.ev.length>400)sh.ev=sh.ev.slice(-400);const mem=(t.members||[]).find(m=>m.name===q.from);t.requests=t.requests||[];const k=kittyOf(t);
  if(q.k==='pay'){if(!k.pays.some(p=>p.id===q.id)&&!k.del.includes(q.id))k.pays.push({id:q.id,who:q.who,amt:+q.amt,what:q.what||'',at:q.at,by:q.from});return 1}
  if(q.k==='unpay'){k.del.push(q.pid);k.pays=k.pays.filter(p=>p.id!==q.pid);return 1}
  if(q.k==='kcfg'&&mem&&mem.perm==='edit'){Object.assign(k,q.cfg||{});return 1}
  if(q.k==='kmark'&&q.mark&&((mem&&mem.perm==='edit')||q.from===(k.treasurer||ownerNm()))){const f=q.mark.f;k[f]=k[f]||{};k[f][q.mark.n]=q.mark.v;return 1}
+ if(q.k==='claim'&&mem){if(claimApply(t,q))t.requests.push({rid:q.id,from:q.from,text:q.who?'تكفّل بـ«'+(q.nm||'')+'»':'تراجع عن «'+(q.nm||'')+'»',at:q.at,status:'auto'});return 1}
  if(q.k==='patch'){if(mem&&mem.perm==='edit'){if(q.at>(sh.patchAt||0)){sh.patchAt=q.at;applyPatch(t,q.trip);t.requests.push({rid:q.id,from:q.from,text:'عدّل الرحلة مباشرة',at:q.at,status:'auto'})}}
   else t.requests.push({rid:q.id,from:q.from,text:'اقترح تعديلات على الرحلة (يحتاج موافقتك)',at:q.at,status:'pending',patch:q.trip});return 1}
  return 0}
 document.addEventListener('change',e=>{const el=e.target;if(!el.dataset||!el.dataset.mperm)return;const t=tripById(S.id),m=t&&(t.members||[]).find(x=>x.id===el.dataset.mperm);if(!m)return;m.perm=el.value;save();toast(el.value==='edit'?m.name+' يقدر يعدّل مباشرة':m.name+' يحتاج موافقتك')});
 /* member: live events */
-async function shEvents(since){const r=await fetch(`${NTFY}/${SH.data.topic}-d/json?poll=1&since=${since||'all'}`);if(!r.ok)return{list:[],last:since};const out=[];let last=since;
- for(const line of (await r.text()).split('\n')){if(!line.trim())continue;let m;try{m=JSON.parse(line)}catch(_){continue}if(m.event!=='message')continue;last=m.id;try{out.push(await decS(SH.key,m.message))}catch(_){}}return{list:out,last}}
+async function shEvents(since){const r=await fetch(`${NTFY}/${SH.data.topic}-d/json?poll=1&since=${since||'all'}`);if(!r.ok)return{list:[],last:since};let last=since;const out=await ntfyDecode(await r.text(),SH.key,id=>last=id);return{list:out,last}}
 function shSetTrip(tp){const t=JSON.parse(JSON.stringify(tp));t.id='shared';t.shared=true;t.stops.forEach((s,i)=>s.id='sh'+i);D.trips=[t]}
 function shMerge(list){const d=SH.data,ed=n=>d.perms&&d.perms[n]==='edit',done=new Set(d.ev||[]);let ch=0,pt=null;
  for(const q of list){const id=q.id||q.rid;if(!q.k||done.has(id))continue;
-  if(q.k==='patch'&&ed(q.from)&&q.at>SH.tripAt){SH.tripAt=q.at;pt=q.trip;SH.lastSent=JSON.stringify(q.trip)}
+  if(q.k==='state'){if(q.at>(SH.stateAt||0)){SH.stateAt=q.at;if(q.perms){d.perms=q.perms;SH.canEdit=q.perms[SH.me]==='edit'}if(q.members)d.members=q.members;if(q.dec)d.dec=Object.assign(d.dec||{},q.dec);
+    if(q.kitty){const loc=SH.kitty.pays||[],k2=JSON.parse(JSON.stringify(q.kitty));k2.pays=k2.pays||[];k2.del=k2.del||[];for(const p of loc)if(!k2.pays.some(x=>x.id===p.id)&&!k2.del.includes(p.id)&&p.at>(q.at-36e5*12))k2.pays.push(p);SH.kitty=k2}
+    if(q.trip&&q.at>SH.tripAt&&(q.pa||0)>=(SH.myPatchAt||0)){SH.tripAt=q.at;pt=q.trip;SH.lastSent=JSON.stringify(q.trip)}ch++}}
+  else if(q.k==='claim'){const t=pt?null:tripById('shared');if(t&&claimApply(t,q))ch++;else if(pt){SH.pendClaims=(SH.pendClaims||[]).concat(q)}}
+  else if(q.k==='patch'&&ed(q.from)&&q.at>SH.tripAt){SH.tripAt=q.at;pt=q.trip;SH.lastSent=JSON.stringify(q.trip)}
   else if(q.k==='pay'&&!SH.kitty.pays.some(p=>p.id===q.id)&&!SH.kitty.del.includes(q.id)){SH.kitty.pays.push({id:q.id,who:q.who,amt:+q.amt,what:q.what||'',at:q.at,by:q.from});ch++}
   else if(q.k==='unpay'&&!SH.kitty.del.includes(q.pid)){SH.kitty.del.push(q.pid);SH.kitty.pays=SH.kitty.pays.filter(p=>p.id!==q.pid);ch++}
   else if(q.k==='kcfg'&&ed(q.from)){Object.assign(SH.kitty,q.cfg||{});ch++}
   else if(q.k==='kmark'&&q.mark&&(ed(q.from)||q.from===(SH.kitty.treasurer||d.owner))){const f=q.mark.f;SH.kitty[f]=SH.kitty[f]||{};SH.kitty[f][q.mark.n]=q.mark.v;ch++}}
- if(pt){shSetTrip(pt);ch++}return ch}
+ if(pt){shSetTrip(pt);const t=tripById('shared');for(const q of SH.pendClaims||[])claimApply(t,q);SH.pendClaims=[];ch++}return ch}
 async function shLive(){if(!SH||!SH.data)return;try{const ev=await shEvents(SH.since);SH.since=ev.last;const ch=shMerge(ev.list);const ae=document.activeElement;if(ch&&!(ae&&/INPUT|TEXTAREA|SELECT/.test(ae.tagName)&&P.contains(ae))){render();drawTrip()}}catch(_){}}
 var SHE={t:null};window.shLive=shLive;P.addEventListener('click',e=>{if(e.target.closest('button,[data-act],[data-kt],[data-pa],[data-sa]'))S.uAct=Date.now()},true);P.addEventListener('keydown',e=>{if(e.key==='Enter')S.uAct=Date.now()},true);
 function shEditSchedule(){if(!CANED())return;clearTimeout(SHE.t);SHE.t=setTimeout(shEditPush,1500)}
-async function shEditPush(){const t=tripById('shared');if(!t)return;const pay=sharePayload(t),js=JSON.stringify(pay);if(js===SH.lastSent)return;const q={k:'patch',id:uid(),from:SH.me,at:Date.now(),trip:pay};SH.lastSent=js;SH.tripAt=q.at;
+async function shEditPush(){const t=tripById('shared');if(!t)return;const pay=sharePayload(t),js=JSON.stringify(pay);if(js===SH.lastSent)return;const q={k:'patch',id:uid(),from:SH.me,at:Date.now(),trip:pay};SH.lastSent=js;SH.tripAt=q.at;SH.myPatchAt=q.at;
  try{localStorage.setItem('barr.shpatch.'+SHQ,JSON.stringify({...q,sent:Date.now()}))}catch(_){}
  try{const nt=!SH.notAt||Date.now()-SH.notAt>600000;await shPost(q,false);if(nt){SH.notAt=Date.now();await fetch(NTFY+'/',{method:'POST',body:JSON.stringify({topic:SH.data.topic,title:'تعديل على '+SH.data.trip.name,message:SH.me+' عدّل الرحلة',tags:['pencil2']})}).catch(()=>{})}}catch(_){toast('التعديل انحفظ عندك — بيرسل لما يرجع النت')}}
 function memberBox(t){const d=SH.data;return`<div class="hero"><p style="margin:0">✏️ عندك صلاحية <b>التعديل المباشر</b> على رحلة ${esc(d.owner)} — أي تعديل تسويه يوصل لكل الأعضاء.</p><p class="note" style="margin:0">الأعضاء: ${[d.owner,...d.members].map(esc).join('، ')}</p></div>`}
@@ -1445,7 +1451,7 @@ const WHEN=['فطور','غداء','عشاء','قهوة وسناك'];
 const MEALT={'كبسة لحم':[['لحم','٤ كيلو'],['رز','٢ كيلو'],['بصل','٤ حبات'],['طماطم','٤ حبات'],['بهارات كبسة','علبة'],['سمن','علبة']],'مندي دجاج':[['دجاج','٤ حبات'],['رز','٢ كيلو'],['بهارات مندي','علبة'],['فحم','كيس']],'شواء':[['أوصال لحم','٢ كيلو'],['دجاج شيش','٢ كيلو'],['خبز صامولي','ربطتين'],['طماطم وبصل وفلفل',''],['فحم','كيس']],'فطور بر':[['بيض','طبق'],['فول','٣ علب'],['خبز تميس','١٠ حبات'],['جبن',''],['عسل وقشطة','']],'قهوة وشاي':[['قهوة','نص كيلو'],['هيل','ربع كيلو'],['شاي',''],['سكر',''],['تمر','']]};
 const GEARS=['خيمة','فرشات وبطانيات','كراسي','سفرة وصحون','قدور','دلال وترامس','حطب','فحم','موقد غاز','أسطوانة غاز','ثلاجة وثلج','ماء','كشافات','حبال سحب','كمبروسر','مجرفة','طفاية حريق','شنطة إسعاف','أكياس زبالة','مناديل'];
 const ownerNm=()=>D.ownerName||'أحمد';
-function whoList(t){return[ownerNm(),...((t.members||[]).map(m=>m.name).filter(n=>n&&n!==ownerNm())),'الكل']}
+function whoList(t){if(SHARED&&SH&&SH.data)return[SH.data.owner,...(SH.data.members||[]).filter(n=>n!==SH.data.owner),'الكل'];return[ownerNm(),...((t.members||[]).map(m=>m.name).filter(n=>n&&n!==ownerNm())),'الكل']}
 function whoSel(t,v,attrs){const l=whoList(t);if(v&&!l.includes(v))l.push(v);return`<select ${attrs} aria-label="مين يتكفل"><option value="">مين يتكفل؟</option>${l.map(n=>`<option ${n===v?'selected':''}>${esc(n)}</option>`).join('')}</select>`}
 function catSel(it,attrs){const c=catOf(it);return`<select class="catSel" ${attrs} aria-label="القسم">${Object.entries(CAT).map(([k,v])=>`<option value="${k}" ${k===c?'selected':''}>${v[1]} ${v[0]}</option>`).join('')}</select>`}
 function mealStop(t,m){const i=m.stop?t.stops.findIndex(s=>s.id===m.stop):-1;return i>=0?{i,s:t.stops[i]}:null}
@@ -1467,8 +1473,15 @@ function prepText(t,who){const L2=prepMerge(prepRows(t)).filter(x=>!who||x.who==
  return s.trim()}
 function prepCard(t){const c=prepCount(t);if(SHARED&&!CANED()){const me=SH.me,mine=prepMerge(prepRows(t)).filter(x=>x.who===me||x.who==='الكل');if(!c.meals&&!c.gear)return'';
   return`<div class="sec">الأكل والتجهيزات</div>${mine.length?`<div class="hero" style="gap:6px"><p style="margin:0"><b>اللي عليك يا ${esc(me)}</b></p>${prepListHTML(mine,false)}<button class="btn sm" data-pa="shareList" data-w="${esc(me)}">📤 أرسل قائمتي</button></div>`:`<p class="note">ما عليك شي محدد للحين.</p>`}
+  ${claimBox(t)}
   <details><summary class="note">كل الوجبات والتجهيزات</summary>${prepMealsRO(t)}${prepListHTML(prepMerge(prepRows(t)),true)}</details>`}
  return`<div class="sec">الأكل والتجهيزات</div><button class="card" data-pa="open"><span class="t">🍖 الوجبات والتجهيزات وقائمة المشتريات</span><span class="m">${c.meals||c.gear?`<span>${c.meals} وجبات</span><span>${c.gear} تجهيزات</span><span>${c.done}/${c.items} جاهز</span>`:'<span>حدد الوجبات ومكوناتها والتجهيزات ومين يتكفل بكل شي</span>'}</span></button>`}
+function claimBox(t){const me=SH.me,days=plan(t).days.length;const ms=mealsSorted(t).filter(m=>!m.who||m.who===me),gs=(t.gear||[]).filter(g=>(g.n||'').trim()&&(!g.who||g.who===me));if(!ms.length&&!gs.length)return'';
+ const row=(tp,o,lbl)=>`<div class="pli"><span class="pn"><b>${esc(lbl)}</b>${o.who===me?' <span class="note">✓ عليك</span>':''}</span><button class="btn sm ${o.who===me?'ghost':'org'}" data-act="claim" data-t="${tp}" data-id="${esc(o.id)}">${o.who===me?'تراجع':'🙋 أتكفل فيها'}</button></div>`;
+ return`<div class="hero" style="gap:6px"><p style="margin:0"><b>تبي تتكفل بشي؟</b> <span class="note">اضغط وتوصل لصاحب الرحلة وللأعضاء</span></p>${ms.map(m=>row('m',m,'🍽️ '+mealLabel(t,m,days))).join('')}${gs.map(g=>row('g',g,'🎒 '+g.n+(g.q?' ('+g.q+')':''))).join('')}</div>`}
+async function claimSend(tp,oid){const t=tripById('shared');if(!t)return;const L2=tp==='g'?(t.gear||[]):(t.meals||[]);const o=L2.find(x=>x.id===oid);if(!o)return;const who=o.who===SH.me?'':SH.me;
+ const q={k:'claim',id:uid(),from:SH.me,at:Date.now(),t:tp,oid,who,nm:tp==='g'?o.n:(o.name||o.when||'وجبة')};claimApply(t,q);render();
+ try{await shPost(q,false);const mine=shMine();mine.push({...q,rid:q.id,sent:Date.now()});shSaveMine(mine);toast(who?'تم — صارت عليك ✓':'تراجعت عنها')}catch(_){toast('ما وصل — تأكد من الإنترنت');claimApply(t,{...q,who:who?'':SH.me,from:SH.me});render()}}
 function prepMealsRO(t){const days=plan(t).days.length;return mealsSorted(t).map(m=>`<div class="card" style="cursor:default"><span class="t">🍽️ ${esc(mealLabel(t,m,days))}</span><span class="m"><span>${m.who?'على '+esc(m.who):'بدون مسؤول'}</span>${m.n?`<span>${esc(m.n)} أشخاص</span>`:''}</span>${(m.items||[]).filter(i=>i.n).length?`<span class="note">${(m.items||[]).filter(i=>i.n).map(i=>esc(i.n)+(i.q?' ('+esc(i.q)+')':'')).join('، ')}</span>`:''}</div>`).join('')}
 function prepListHTML(list,showWho,check){return Object.entries(CAT).map(([k,v])=>{const a=list.filter(x=>x.c===k);if(!a.length)return'';return`<div class="pcat"><div class="pch">${v[1]} ${v[0]} <span class="note">${a.length}</span></div>${a.map(x=>{const ok=x.refs.every(r=>r.ok);return`<div class="pli${ok?' ok':''}">${check?`<input type="checkbox" data-pa="tick" data-k="${esc(x.who+'|'+x.c+'|'+nrm(x.n))}" ${ok?'checked':''} aria-label="تم">`:'<span class="pdot">•</span>'}<span class="pn"><b>${esc(x.n)}</b>${x.q.length?` <span class="note">${esc(x.q.join(' + '))}</span>`:''}${x.for.length?`<br><span class="note">لـ ${esc(x.for.join('، '))}</span>`:''}</span>${showWho?`<span class="tag" style="background:${x.who?'#9a5f1c':'#8d847a'}">${esc(x.who||'بدون مسؤول')}</span>`:''}</div>`}).join('')}</div>`}).join('')||'<p class="note">القائمة فاضية.</p>'}
 function vPrep(){const t=tripById(S.id);if(!t){back();return}t.meals=t.meals||[];t.gear=t.gear||[];const tab=S.prepTab||'meals',days=plan(t).days.length;head('الوجبات والتجهيزات',t.name,true);
@@ -1537,6 +1550,11 @@ function normPhone(p){p=deAr(p).replace(/\D/g,'');if(p.startsWith('00'))p=p.slic
 async function phoneKey(ph,salt){const km=await crypto.subtle.importKey('raw',te.encode('barr|'+ph),'PBKDF2',false,['deriveKey']);return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:150000,hash:'SHA-256'},km,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])}
 const rawKey=k=>crypto.subtle.importKey('raw',ub64(k),'AES-GCM',false,['encrypt','decrypt']);
 async function encS(key,obj){const iv=crypto.getRandomValues(new Uint8Array(12));return b64u(iv)+'.'+b64u(await crypto.subtle.encrypt({name:'AES-GCM',iv},key,te.encode(JSON.stringify(obj))))}
+async function ntfyPostEnc(topic,key,obj){const msg=await encS(key,obj),post=m=>fetch(NTFY+'/',{method:'POST',body:JSON.stringify({topic,message:m})}).then(r=>{if(!r.ok)throw new Error('ntfy '+r.status)});
+ if(msg.length<=3800)return post(msg);const cid=rnd(8).replace(/[|]/g,'x'),n=Math.ceil(msg.length/3600);for(let i=0;i<n;i++)await post('P|'+cid+'|'+i+'|'+n+'|'+msg.slice(i*3600,(i+1)*3600))}
+var NCH={};async function ntfyDecode(text,key,onId){const out=[];for(const line of text.split('\n')){if(!line.trim())continue;let m;try{m=JSON.parse(line)}catch(_){continue}if(m.event!=='message')continue;if(onId)onId(m.id);let s=m.message||'';
+  if(s.startsWith('P|')){const [,cid,i,n,...rest]=s.split('|');const b=NCH[cid]=NCH[cid]||{n:+n,p:{}};b.p[+i]=rest.join('|');if(Object.keys(b.p).length<b.n)continue;s=Array.from({length:b.n},(_,k)=>b.p[k]).join('');delete NCH[cid]}
+  try{out.push(await decS(key,s))}catch(_){}}return out}
 async function decS(key,s){const [a,b]=s.split('.');return JSON.parse(td.decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:ub64(a)},key,ub64(b))))}
 const rnd=n=>b64u(crypto.getRandomValues(new Uint8Array(n)));
 function sharePayload(t){const r5=x=>Math.round(x*1e5)/1e5;return{name:t.name,date:t.date,start:t.start,next:t.next,vo:t.vo,stops:t.stops.map(s=>({name:s.name,lat:r5(s.lat),lng:r5(s.lng),siteId:s.siteId||null,stay:+s.stay||0,role:s.role||'stop',mode:s.mode||'road',note:s.note||'',via:(s.via||[]).map(q=>({lat:r5(q.lat),lng:r5(q.lng)})),path:(s.path||[]).map(q=>({lat:r5(q.lat),lng:r5(q.lng)}))})),meals:(t.meals||[]).map(m=>{const i=m.stop?t.stops.findIndex(s=>s.id===m.stop):-1;return{...m,stop:i>=0?'sh'+i:null}}),gear:t.gear||[]}}
@@ -1553,7 +1571,7 @@ async function publishShare(t){if(SHARED||SHP.busy||!syncTok())return false;SHP.
   const data={owner:(D.ownerName||'أحمد'),trip:sharePayload(t),sites:await shareSites(t),members:(t.members||[]).map(m=>m.name),topic:sh.topic,perms:Object.fromEntries((t.members||[]).map(m=>[m.name,m.perm||'req'])),kitty:t.kitty||{pays:[],del:[]},ev:sh.ev||[],dec:Object.fromEntries((t.requests||[]).filter(r=>r.status!=='pending').map(r=>[r.rid,r.status])),at:Date.now()};
   const body=JSON.stringify({v:2,s:b64u(salt),w,d:await encS(key,data)}),files={'barr-trip.json':{content:body}};
   if(sh.g)await gh('/gists/'+sh.g,{method:'PATCH',body:JSON.stringify({files})});else{const g=await gh('/gists',{method:'POST',body:JSON.stringify({description:'دروب أبو خالد — رحلة خاصة (مشفّرة)',public:false,files})});sh.g=g.id}
-  sh.h=shareBasis(t);sh.at=Date.now();SHP.busy=false;save();return true}catch(e){SHP.busy=false;toast('ما قدرت أحدّث الرحلة المشاركة: '+(e.message||''));return false}}
+  sh.h=shareBasis(t);sh.at=Date.now();SHP.busy=false;save();try{await ntfyPostEnc(sh.topic+'-d',key,{k:'state',id:uid(),at:data.at,pa:sh.patchAt||0,trip:data.trip,kitty:data.kitty,perms:data.perms,members:data.members,dec:data.dec})}catch(_){}return true}catch(e){SHP.busy=false;toast('ما قدرت أحدّث الرحلة المشاركة: '+(e.message||''));return false}}
 function ownerShareUI(t){const mem=t.members||[],reqs=(t.requests||[]).slice().sort((a,b)=>(a.status==='pending'?0:1)-(b.status==='pending'?0:1)||b.at-a.at);const pend=reqs.filter(r=>r.status==='pending').length;
  return`<div class="sec">أعضاء الرحلة ${mem.length?'('+mem.length+')':''}</div>
  ${mem.map(m=>`<div class="row" style="justify-content:space-between;border:1px solid var(--line);border-radius:12px;padding:8px 12px"><span><b>${esc(m.name)}</b> <span class="note" dir="ltr">0${esc(m.phone)}</span></span><select data-mperm="${esc(m.id)}" style="min-height:36px;max-width:150px" aria-label="صلاحية ${esc(m.name)}"><option value="req" ${m.perm!=='edit'?'selected':''}>🕓 يحتاج موافقتي</option><option value="edit" ${m.perm==='edit'?'selected':''}>✏️ يعدّل مباشرة</option></select><button class="btn sm danger" data-act="rmMem" data-id="${esc(m.id)}" aria-label="حذف">✕</button></div>`).join('')}
@@ -1573,13 +1591,13 @@ async function shareLink(t,btn){if(!syncTok()){toast('فعّل «المزامن�
  try{await navigator.clipboard.writeText(text+'\n'+url);toast('نسخت الرابط — أرسله للأعضاء')}catch(_){prompt('انسخ الرابط',url)}}
 async function pollReqs(manual){if(SHARED)return;let n=0;
  for(const t of D.trips){if(!t.share||!t.share.topic||!t.share.k)continue;try{const r=await fetch(`${NTFY}/${t.share.topic}-d/json?poll=1&since=${t.share.since||'all'}`);if(!r.ok)continue;const key=await rawKey(t.share.k);t.requests=t.requests||[];
-  for(const line of (await r.text()).split('\n')){if(!line.trim())continue;let m;try{m=JSON.parse(line)}catch(_){continue}if(m.event!=='message')continue;t.share.since=m.id;
-   try{const q=await decS(key,m.message);if(q&&q.k){n+=ownerEvent(t,q);continue}if(q&&q.rid&&!t.requests.some(x=>x.rid===q.rid)){t.requests.push({rid:q.rid,from:q.from,text:q.text||'',pt:q.pt||null,after:q.after,at:q.at||Date.now(),status:'pending'});n++}}catch(_){}}}catch(_){}}
+  for(const q of await ntfyDecode(await r.text(),key,id=>t.share.since=id)){
+   try{if(q&&q.k==='state')continue;if(q&&q.k){n+=ownerEvent(t,q);continue}if(q&&q.rid&&!t.requests.some(x=>x.rid===q.rid)){t.requests.push({rid:q.rid,from:q.from,text:q.text||'',pt:q.pt||null,after:q.after,at:q.at||Date.now(),status:'pending'});n++}}catch(_){}}}catch(_){}}
  if(n){save();toast(`وصلك ${n} تحديث من أعضاء رحلاتك`);if(S.view==='trip'||S.view==='trips')render()}else if(manual)toast('ما فيه طلبات جديدة')}
 function decideReq(t,rid,ok){const r=(t.requests||[]).find(x=>x.rid===rid);if(!r)return;r.status=ok?'accepted':'rejected';if(ok&&r.patch){applyPatch(t,r.patch);delete r.patch}
  if(ok&&r.pt){const i=Math.min(Math.max(+r.after||0,0),t.stops.length-1);const s=mkStop('اقتراح '+r.from,r.pt[0],r.pt[1]);s.mode='off';t.stops.splice(i+1,0,s);if(t.stops[i+2])t.stops[i+2].path=[]}
  save();vTrip();drawTrip();toast(ok?'قبلت الطلب — يوصل العضو التحديث':'رفضت الطلب')}
-if(!SHARED){setTimeout(()=>pollReqs(false),2500);setInterval(()=>pollReqs(false),300000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')pollReqs(false)})}
+if(!SHARED){setTimeout(()=>pollReqs(false),2500);setInterval(()=>{if(D.trips.some(t=>t.share&&t.share.topic&&(t.members||[]).length))pollReqs(false)},30000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')pollReqs(false)})}
 /* member side */
 var SH=null;
 async function shFetch(){const r=await fetch('https://api.github.com/gists/'+SHQ,{headers:{Accept:'application/vnd.github+json'}});if(!r.ok)throw new Error(r.status===404?'الرابط غير صحيح أو انحذفت الرحلة':'تعذّر الاتصال');
@@ -1603,14 +1621,14 @@ async function shApply(G,o){document.body.classList.remove('locked');setTimeout(
  const evd=new Set(d.ev||[]),loc=[];try{const lp=JSON.parse(localStorage.getItem('barr.shpatch.'+SHQ));if(lp&&lp.at>SH.tripAt&&!evd.has(lp.id)){loc.push(lp);if(Date.now()-lp.sent>10*3600e3){await shPost(lp,false).catch(()=>{});lp.sent=Date.now();localStorage.setItem('barr.shpatch.'+SHQ,JSON.stringify(lp))}}}catch(_){}
  for(const q of shMine())if(q.k&&!evd.has(q.rid))loc.push(q);
  try{const ev=await shEvents('all');SH.since=ev.last;shMerge(loc.concat(ev.list))}catch(_){shMerge(loc)}
- setInterval(shLive,60000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')shLive()});
+ setInterval(shLive,20000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')shLive()});
  const mine=shMine();let re=0;for(const q of mine){if(!d.dec[q.rid]&&!(d.ev||[]).includes(q.rid)&&Date.now()-q.sent>10*3600e3){await shPost(q,false);q.sent=Date.now();re++}}if(re)shSaveMine(mine);
  drawSites();go('trip','shared');drawTrip()}
 const shMine=()=>{try{return JSON.parse(localStorage.getItem('barr.shreq.'+SHQ))||[]}catch(_){return[]}};
 const shSaveMine=a=>{try{localStorage.setItem('barr.shreq.'+SHQ,JSON.stringify(a))}catch(_){}};
-async function shPost(q,notify){const msg=await encS(SH.key,q);await fetch(NTFY+'/',{method:'POST',body:JSON.stringify({topic:SH.data.topic+'-d',message:msg})});
+async function shPost(q,notify){await ntfyPostEnc(SH.data.topic+'-d',SH.key,q);
  if(notify)await fetch(NTFY+'/',{method:'POST',body:JSON.stringify({topic:SH.data.topic,title:'طلب تعديل — '+SH.data.trip.name,message:q.from+': '+(q.text||'يقترح إضافة نقطة').slice(0,160),tags:['round_pushpin'],click:location.origin+location.pathname})})}
-function vSharedTrip(t){const d=SH.data,p=plan(t),mine=shMine();head(t.name,'رحلة '+d.owner+' — أهلًا '+SH.me,false);
+function vSharedTrip(t){const d=SH.data,p=plan(t),mine=shMine().filter(q=>!q.k);head(t.name,'رحلة '+d.owner+' — أهلًا '+SH.me,false);
  P.innerHTML=`<div class="hero"><p style="margin:0">أهلًا <b>${esc(SH.me)}</b> 👋 هذي رحلة <b>${esc(d.owner)}</b> ${esc(t.date)} — الانطلاق ${esc(t.start)}. تقدر تشوف النقاط وتفاصيل الفياض، وتطلب تعديل.</p><p class="note" style="margin:0">الأعضاء: ${d.members.map(esc).join('، ')}</p></div>
  ${t.stops.map((s,i)=>{const w=p.rows[i];return`<div class="stop"><div class="h"><span class="num">${i+1}</span><b style="flex:1">${esc(s.name)}</b>${i>0&&i<t.stops.length-1&&ROLES[s.role]?`<span class="tag" style="background:#6d4c41">${esc(ROLES[s.role])}</span>`:''}</div>
   <div class="tm">${i===0?`<span>الانطلاق <b>${fmt(w.dep)}</b></span>`:`<span>الوصول <b>${fmt(w.arr)}</b>${s.at?' ⏰':''}</span>${s.retOf?'<span class="tag" style="background:#7c5a2e">↩️ رجوع</span>':''}`}<span>اليوم ${w.day}</span>${i>0?`<span>${w.leg&&w.leg.off?'برّي':'إسفلت'} ${w.leg?w.leg.km.toFixed(0)+' كم':''}</span>`:''}</div>
