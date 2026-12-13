@@ -571,7 +571,7 @@ async function pump(){if(OS.busy||!OS.q.length)return;OS.busy=true;const k=OS.q.
  OS.busy=false;if(S.view==='trip'){render();drawTrip()}setTimeout(pump,400)}
 
 /* ================= trip planning ================= */
-function plan(t){const rows=[],days=[];let day=1,tm=toMin(t.start);const vo=+t.vo||25;let cur={day,road:0,off:0,warn:[]};let pending=0;
+function plan(t){try{if(!SHARED||CANED())spApply(t)}catch(_){}const rows=[],days=[];let day=1,tm=toMin(t.start);const vo=+t.vo||25;let cur={day,road:0,off:0,warn:[]};let pending=0;
  t.stops.forEach((s,i)=>{let leg=null;
   if(i>0){const a=t.stops[i-1];
    const vv=s.mode==='road'?(s.via||[]):[];const k=vv.length?[a,...vv,s].map(q=>`${(+q.lng).toFixed(5)},${(+q.lat).toFixed(5)}`).join(';'):legKey(a,s);const c=OS.cache[k];if(!c){wantLeg(k);if(s.mode==='road')pending++}
@@ -594,9 +594,26 @@ function drawTrip(){tripLayer.clearLayers();if(S.view!=='trip')return;const t=tr
   L.marker([s.lat,s.lng],{icon:L.divIcon({className:'',html:`<div class="pin" style="background:#c2410c">${i+1}</div>`,iconSize:[26,26],iconAnchor:[13,30]}),keyboard:false}).addTo(tripLayer)})}
 
 /* ---- editable route: control points on the map ---- */
+var RH=[];function rteSnap(s){RH.push(JSON.stringify({m:s.mode,p:s.path||[],v:s.via||[],vt:!!s.viaTracks}));if(RH.length>200)RH.shift()}
+function rteUndo(t,s){const x=RH.pop();if(!x){toast('ما فيه شي تتراجع عنه');return}const o=JSON.parse(x);s.mode=o.m;s.path=o.p;s.via=o.v;s.viaTracks=o.vt;save();drawTrip();render()}
+const nearP=(a,b)=>hav(a,b)<0.3;
+function spFind(a,b){for(const p of D.paths||[]){if(nearP(p.a,a)&&nearP(p.b,b))return{p,pts:p.pts.map(q=>({...q}))};if(nearP(p.a,b)&&nearP(p.b,a))return{p,pts:p.pts.slice().reverse().map(q=>({...q}))}}return null}
+function spSave(t,i){const s=t.stops[i],a=t.stops[i-1];if(!a||s.mode==='road'||!(s.path||[]).length)return;D.paths=D.paths||[];const pts=s.path.map(q=>({lat:q.lat,lng:q.lng}));const ex=spFind(a,s);
+ if(ex){const fw=nearP(ex.p.a,a);ex.p.pts=fw?pts:pts.slice().reverse();ex.p.at=Date.now();s.pathSaved=ex.p.id}else{const id=uid();D.paths.push({id,a:{lat:a.lat,lng:a.lng,name:a.name,role:a.role||'stop'},b:{lat:s.lat,lng:s.lng,name:s.name,role:s.role||'stop'},pts,at:Date.now()});s.pathSaved=id}
+ save();toast('انحفظ المسار — بيستخدم تلقائيًا بين «'+a.name+'» و«'+s.name+'» رايح وراجع')}
+function spApply(t){let ch=false;t.stops.forEach((s,i)=>{if(!i||(s.path||[]).length||s.noSaved)return;const f=spFind(t.stops[i-1],s);if(f){s.path=f.pts;s.mode='off';s.via=[];s.viaTracks=false;s.pathSaved=f.p.id;ch=true}});return ch}
+function spHint(t,i){const a=t.stops[i-1],s=t.stops[i];if(!a||(s.path||[]).length||spFind(a,s))return null;let best=null;
+ for(const p of D.paths||[]){for(const [here,far] of [[p.a,p.b],[p.b,p.a]]){
+  if(nearP(here,a)&&!nearP(far,s)&&hav(far,s)<hav(a,s)){const r={p,kind:'out',at:far,pts:(here===p.a?p.pts.slice():p.pts.slice().reverse())};if(!best||hav(far,s)<hav(best.at,s))best=r}
+  if(nearP(here,s)&&!nearP(far,a)&&hav(a,far)<hav(a,s)){const r={p,kind:'in',at:far,pts:(far===p.a?p.pts.slice():p.pts.slice().reverse())};if(!best||hav(a,far)<hav(a,best.at))best=r}}}
+ return best}
+function spUseHint(t,i){const h=spHint(t,i);if(!h)return;const s=t.stops[i],e=mkStop(h.at.name||'مدخل',h.at.lat,h.at.lng);e.stay=0;e.role=h.at.role==='entry'?'entry':'stop';
+ if(h.kind==='out'){e.mode='off';e.path=h.pts.map(q=>({...q}));e.pathSaved=h.p.id;t.stops.splice(i,0,e)}
+ else{e.mode=s.mode==='off'&&!(s.path||[]).length?'road':s.mode;e.path=[];t.stops.splice(i,0,e);s.mode='off';s.path=h.pts.map(q=>({...q}));s.via=[];s.viaTracks=false;s.pathSaved=h.p.id}
+ save();drawTrip();render();toast('استخدمنا مسارك المحفوظ عبر «'+e.name+'»')}
 function rteArr(s){if(s.mode==='road'){s.via=s.via||[];return s.via}s.path=s.path||[];return s.path}
 function rteChanged(t,s){if(s.mode!=='road')s.viaTracks=false;save();drawTrip();render()}
-function rteInsert(t,i,ll){const s=t.stops[i],a=t.stops[i-1],arr=rteArr(s),C=[a,...arr,s];let best=0,bd=1e9;const k=Math.cos(ll.lat*Math.PI/180);
+function rteInsert(t,i,ll,ns){const s=t.stops[i],a=t.stops[i-1];if(!ns)rteSnap(s);const arr=rteArr(s),C=[a,...arr,s];let best=0,bd=1e9;const k=Math.cos(ll.lat*Math.PI/180);
  for(let j=0;j<C.length-1;j++){const ax=C[j].lng*k,ay=C[j].lat,bx=C[j+1].lng*k,by=C[j+1].lat,px=ll.lng*k,py=ll.lat;const dx=bx-ax,dy=by-ay,L2=dx*dx+dy*dy;let u=L2?((px-ax)*dx+(py-ay)*dy)/L2:0;u=Math.max(0,Math.min(1,u));const d=Math.hypot(px-ax-u*dx,py-ay-u*dy);if(d<bd){bd=d;best=j}}
  arr.splice(best,0,{lat:+ll.lat.toFixed(6),lng:+ll.lng.toFixed(6)});rteChanged(t,s)}
 function rteSplit(t,i,ll){const s=t.stops[i],a=t.stops[i-1],lg=plan(t).rows[i].leg;const geo=lg.geo&&lg.geo.length?lg.geo:[[a.lat,a.lng],...(s.path||[]).map(q=>[q.lat,q.lng]),[s.lat,s.lng]];
@@ -608,8 +625,8 @@ function rteSplit(t,i,ll){const s=t.stops[i],a=t.stops[i-1],lg=plan(t).rows[i].l
 function rteHandles(t,i){const s=t.stops[i],a=t.stops[i-1],arr=rteArr(s),C=[a,...arr,s];if(s.mode==='road')return;
  const ic=(cls)=>L.divIcon({className:'',html:`<div class="${cls}"></div>`,iconSize:[26,26],iconAnchor:[13,13]});
  arr.forEach((q,j)=>{const m=L.marker([q.lat,q.lng],{draggable:true,icon:ic('rteH'),keyboard:false,zIndexOffset:900}).addTo(tripLayer);
-  m.on('dragend',()=>{const ll=m.getLatLng();arr[j]={lat:+ll.lat.toFixed(6),lng:+ll.lng.toFixed(6)};rteChanged(t,s)});
-  m.on('click',e=>{L.DomEvent.stop(e);arr.splice(j,1);rteChanged(t,s);toast('انحذفت النقطة')})});
+  m.on('dragstart',()=>rteSnap(s));m.on('dragend',()=>{const ll=m.getLatLng();arr[j]={lat:+ll.lat.toFixed(6),lng:+ll.lng.toFixed(6)};rteChanged(t,s)});
+  m.on('click',e=>{L.DomEvent.stop(e);rteSnap(s);arr.splice(j,1);rteChanged(t,s);toast('انحذفت النقطة')})});
  for(let j=0;j<C.length-1;j++){const mid=[(C[j].lat+C[j+1].lat)/2,(C[j].lng+C[j+1].lng)/2];const m=L.marker(mid,{draggable:true,icon:ic('rteG'),keyboard:false,zIndexOffset:800}).addTo(tripLayer);
   m.on('dragend',()=>{const ll=m.getLatLng();arr.splice(j,0,{lat:+ll.lat.toFixed(6),lng:+ll.lng.toFixed(6)});rteChanged(t,s)});m.on('click',e=>L.DomEvent.stop(e))}}
 
@@ -624,11 +641,11 @@ function tab(t){qClose();S.tab=t;hist.length=0;document.querySelectorAll('nav bu
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{if(S.mode)setMode(null);const ap=$('#app');if(ap.classList.contains('full')){ap.classList.remove('full');setTimeout(()=>map.invalidateSize(),60)}tab(b.dataset.tab)});
 
 function setMode(m,arg=null){S.mode=m;S.arg=arg;const txt={pick:'اضغط على مكان الروضة في الخريطة',addStop:'اضغط على الخريطة أو على روضة لإضافتها للرحلة',draw:'ارسم الطريق البرّي: اضغط على الخريطة بالترتيب',move:'اضغط على المكان الصحيح للروضة',moveStop:'اضغط على المكان الجديد للنقطة',rte:'ارسم الطريق اليدوي: اضغط على الخريطة تضيف نقاط بالترتيب · اسحب النقطة تعدّلها · اضغط عليها تحذفها',rteS:'اضغط على المسار من النقطة اللي تبي تبدأ منها الطريق اليدوي (مثل مدخل الروضة)'}[m];
- $('#banner').classList.toggle('on',!!m);$('#bText').textContent=txt||'';$('#bUndo').style.display=(m==='draw'||m==='addStop')?'':'none';
+ $('#banner').classList.toggle('on',!!m);$('#bText').textContent=txt||'';$('#bUndo').style.display=(m==='draw'||m==='addStop'||m==='rte')?'':'none';if(m==='rte'||m==='draw')RH=[];
  $('#map').style.cursor=m?'crosshair':'';if(m&&isMobile()&&$('#app').classList.contains('full')===false){$('#app').classList.add('full');setTimeout(()=>map.invalidateSize(),60)}
  if(!m&&isMobile()){$('#app').classList.remove('full');setTimeout(()=>map.invalidateSize(),60)}drawTrip()}
-$('#bDone').onclick=()=>{setMode(null);render()};
-$('#bUndo').onclick=()=>{const t=tripById(S.id);if(!t)return;if(S.mode==='rte'){const s=t.stops.find(x=>x.id===S.arg);const ar=s&&rteArr(s);if(ar&&ar.length){ar.pop();rteChanged(t,s)}return}if(S.mode==='draw'){const s=t.stops.find(x=>x.id===S.arg);if(s&&s.path.length){s.path.pop();save();drawTrip()}}else if(S.mode==='addStop'&&t.stops.length>1){t.stops.pop();save();drawTrip();render()}};
+$('#bDone').onclick=()=>{const m=S.mode,arg=S.arg;setMode(null);if((m==='rte'||m==='draw')&&!SHARED){const t=tripById(S.id);const i=t?t.stops.findIndex(x=>x.id===arg):-1;if(i>0)spSave(t,i)}render()};
+$('#bUndo').onclick=()=>{const t=tripById(S.id);if(!t)return;if(S.mode==='rte'||S.mode==='draw'){const s=t.stops.find(x=>x.id===S.arg);if(s)rteUndo(t,s);return}else if(S.mode==='addStop'&&t.stops.length>1){t.stops.pop();save();drawTrip();render()}};
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&S.mode){setMode(null);render()}});
 function mkStop(name,lat,lng,siteId){return{id:uid(),name,lat:+(+lat).toFixed(6),lng:+(+lng).toFixed(6),siteId:siteId||null,stay:20,role:'stop',mode:'road',path:[]}}
 function onSiteTap(id){const s=siteById(id);if(S.mode==='addStop'){addStop(mkStop(s.name,s.lat,s.lng,s.id));return}if(S.mode)return onMapTap({lat:s.lat,lng:s.lng});
@@ -651,8 +668,8 @@ function onMapTap(ll){const lat=+ll.lat.toFixed(6),lng=+ll.lng.toFixed(6);
  if(S.mode==='moveStop'){const t=tripById(S.id),s=t&&t.stops.find(x=>x.id===S.arg);setMode(null);if(s){const i=t.stops.indexOf(s);s.lat=lat;s.lng=lng;s.siteId=null;s.path=[];s.via=[];s.viaTracks=false;if(t.stops[i+1]){t.stops[i+1].path=[];t.stops[i+1].via=[]}save();render();drawTrip();toast('تم نقل «'+s.name+'»')}return}
  if(S.mode==='addStop'){const t=tripById(S.id);addStop(mkStop('نقطة '+(t.stops.length+1),lat,lng));return}
  if(S.mode==='rteS'){const t=tripById(S.id);const i=t?t.stops.findIndex(x=>x.id===S.arg):-1;if(i>0)rteSplit(t,i,{lat,lng});return}
- if(S.mode==='rte'){const t=tripById(S.id);const i=t?t.stops.findIndex(x=>x.id===S.arg):-1;if(i>0){const s=t.stops[i];if(s.mode==='road'){s.mode='off';s.path=[];s.via=[]}rteInsert(t,i,{lat,lng})}return}
- if(S.mode==='draw'){const t=tripById(S.id);const s=t&&t.stops.find(x=>x.id===S.arg);if(s){s.path.push({lat,lng});save();drawTrip()}return}}
+ if(S.mode==='rte'){const t=tripById(S.id);const i=t?t.stops.findIndex(x=>x.id===S.arg):-1;if(i>0){const s=t.stops[i];rteSnap(s);if(s.mode==='road'){s.mode='off';s.path=[];s.via=[]}s.noSaved=false;rteInsert(t,i,{lat,lng},true)}return}
+ if(S.mode==='draw'){const t=tripById(S.id);const s=t&&t.stops.find(x=>x.id===S.arg);if(s){rteSnap(s);s.path.push({lat,lng});save();drawTrip()}return}}
 function addStop(st){const t=tripById(S.id);if(!t)return;const l=t.stops[t.stops.length-1];if(l&&hav(l,st)<25&&st.siteId)st.mode='off';t.stops.push(st);save();drawTrip();render();toast('أُضيفت: '+st.name)}
 
 /* ================= views ================= */
@@ -837,6 +854,7 @@ function vTrip(){const t=tripById(S.id);if(!t){back();return}if(t.shared&&!CANED
   ${stopMeals(t,s)}
   <div class="row">${i>0&&i<last&&s.role!=='night'?`<label class="note" style="display:flex;align-items:center;gap:6px">المدة<input type="number" min="0" step="5" data-sf="stay" value="${+s.stay||0}">دقيقة</label>`:''}
    ${i>0?`<button class="btn sm" data-sa="rte">✏️ ${s.mode==='road'?'عدّل المسار يدويًا من نقطة':'عدّل نقاط المسار'+((s.path||[]).length?' ('+s.path.length+')':'')}</button>${(s.mode==='road'&&(s.via||[]).length)?'<button class="btn sm ghost" data-sa="rteReset">↺ المسار الأصلي</button>':''}`:''}
+   ${i>0&&s.pathSaved&&(s.path||[]).length&&(D.paths||[]).some(x=>x.id===s.pathSaved)?`<button class="btn sm ghost" data-sa="spOff">🧷 مسار محفوظ · احذفه</button>`:''}${i>0?(h=>h?`<button class="btn sm org" data-sa="spUse">🧷 ${h.kind==='out'?'اطلع':'ادخل'} من مسارك المحفوظ عبر «${esc(h.at.name||'مدخل')}»</button>`:'')(spHint(t,i)):''}
    ${i>0&&s.mode==='off'?`<button class="btn sm org" data-sa="trk">🟧 ${s.viaTracks?'أعد الاقتراح':'اقترح عبر الدروب'}</button><button class="btn sm" data-sa="draw">${(s.path||[]).length?'عدّل الرسم':'ارسم بيدك'}</button>`:''}
    <span style="flex:1"></span><button class="btn sm" data-gaia="${s.lat},${s.lng}" data-gn="${esc(s.name)}" aria-label="افتح في Gaia" title="افتح في Gaia">🧭</button><button class="btn sm" data-sa="up" ${i===0?'disabled':''} aria-label="لفوق">↑</button><button class="btn sm" data-sa="dn" ${i===last?'disabled':''} aria-label="لتحت">↓</button><button class="btn sm danger" data-sa="rm" aria-label="حذف">✕</button></div></div>`}).join('')}
  ${t.stops.length?psBox('add','🔎 + أضف نقطة: اكتب اسم مدينة أو فيضة…'):''}
@@ -1135,7 +1153,7 @@ if('serviceWorker' in navigator&&location.protocol==='https:'&&!IN_FRAME){const 
 const netState=()=>{if(!navigator.onLine)toast('أنت بدون إنترنت — تشتغل بآخر بيانات وخرائط محفوظة')};window.addEventListener('offline',netState);window.addEventListener('online',()=>toast('رجع الإنترنت'));if(!navigator.onLine)setTimeout(netState,800);
 /* ---- sync between devices: secret GitHub Gist ---- */
 var SY={busy:false,timer:null,last:0,gist:null,err:''};
-var SYK='barr.sync',SYC=['sites','reports','trips','layers'],SYF='barr-sync.json';window.barrData=()=>D;
+var SYK='barr.sync',SYC=['sites','reports','trips','layers','paths'],SYF='barr-sync.json';window.barrData=()=>D;
 function syncCfg(){try{return JSON.parse(localStorage.getItem(SYK))||{}}catch(_){return{}}}
 function syncSetCfg(c){try{localStorage.setItem(SYK,JSON.stringify(c))}catch(_){}}
 function syncTok(){return syncCfg().tok||''}
@@ -1323,7 +1341,7 @@ function stopEditor(t,s,i){return`<div class="sedit">
  ${psBox('stop:'+s.id,'🔎 ابحث عن مكان جديد لها (مدينة، فيضة…)')}
  <div class="row" style="flex-wrap:nowrap"><input id="sc-${esc(s.id)}" dir="ltr" placeholder="إحداثية أو رابط قوقل" style="flex:1;min-width:0;min-height:42px"><button class="btn sm" data-sa="setc">حدّث</button></div>
  <div class="row"><button class="btn sm" data-sa="mvmap">🗺️ حددها على الخريطة</button><button class="btn sm" data-sa="gps">📡 موقعي الحالي</button><span style="flex:1"></span><button class="btn sm pri" data-sa="edit">تم</button></div></div>`}
-function stopExtra(b){const t=tripById(S.id);const i=+b.closest('[data-i]').dataset.i,s=t.stops[i],a=b.dataset.sa;const mv=(lat,lng)=>{s.lat=+(+lat).toFixed(6);s.lng=+(+lng).toFixed(6);s.siteId=null;s.path=[];s.via=[];s.viaTracks=false;if(t.stops[i+1]){t.stops[i+1].path=[];t.stops[i+1].via=[]}save();render();drawTrip()};
+function stopExtra(b){const t=tripById(S.id);const i=+b.closest('[data-i]').dataset.i,s=t.stops[i],a=b.dataset.sa;if(a==='spUse'){spUseHint(t,i);return true}if(a==='spOff'){D.paths=(D.paths||[]).filter(x=>x.id!==s.pathSaved);t.stops.forEach(x=>{if(x.pathSaved===s.pathSaved){x.pathSaved=null}});s.path=[];s.noSaved=true;save();drawTrip();render();toast('انحذف المسار المحفوظ');return true}const mv=(lat,lng)=>{s.lat=+(+lat).toFixed(6);s.lng=+(+lng).toFixed(6);s.siteId=null;s.path=[];s.via=[];s.viaTracks=false;if(t.stops[i+1]){t.stops[i+1].path=[];t.stops[i+1].via=[]}save();render();drawTrip()};
  if(a==='edit'){S.editStop=S.editStop===s.id?null:s.id;render();return true}
  if(a==='setc'){const c=coordsFrom($('#sc-'+s.id).value||'');if(!c){toast('ما فهمت الإحداثية — مثال: 25.1852, 45.4646');return true}mv(c[0],c[1]);toast('تم تحديث الموقع');return true}
  if(a==='mvmap'){setMode('moveStop',s.id);map.setView([s.lat,s.lng],Math.max(map.getZoom(),11));return true}
