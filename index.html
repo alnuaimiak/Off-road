@@ -875,6 +875,7 @@ function vTrip(){if(SHARED&&!tripById(S.id)&&tripById('shared'))S.id='shared';co
  <div class="row" style="flex-wrap:nowrap"><input id="coordStop" dir="ltr" placeholder="25.1852, 45.4646 أو رابط قوقل" style="flex:1;width:100%;min-height:46px"><button class="btn" data-act="coordStop">+ إحداثية</button></div>
  <div class="sec">على الطريق</div><button class="btn" data-act="pois">محطات البنزين والمياه على طريقي</button>${S.poiMsg?`<p class="note">${esc(S.poiMsg)}</p>`:''}${poiList(t)}
  <button class="btn" data-act="opt" ${t.stops.length<4?'disabled':''}>رتّب أقصر طريق (يثبّت البداية والنهاية)</button>
+ ${tripWxCard(t,p)}
  ${prepCard(t)}
  ${kittyCard(t)}
  ${t.shared?memberBox(t):ownerShareUI(t)}
@@ -1476,10 +1477,34 @@ function prepText(t,who){const L2=prepMerge(prepRows(t)).filter(x=>!who||x.who==
  for(const [w,arr] of Object.entries(by)){s+=`\n👤 ${w}:\n`;for(const [k,v] of Object.entries(CAT)){const a=arr.filter(x=>x.c===k);if(a.length)s+=`${v[1]} ${v[0]}: ${a.map(x=>(x.refs.every(r=>r.ok)?'✅ ':'')+x.n+(x.q.length?' ('+x.q.join(' + ')+')':'')).join('، ')}\n`}}
  const ms=mealsSorted(t).filter(m=>m.name||m.when);if(ms.length&&!who){const days=plan(t).days.length;s+=`\n🍽️ الوجبات:\n`+ms.map(m=>`• ${mealLabel(t,m,days)}${m.who?' — على '+m.who:''}`).join('\n')+'\n'}
  return s.trim()}
+var TW={};const WXC=c=>c>=95?'⛈️':c>=80?'🌦️':c>=61?'🌧️':c>=51?'🌦️':c>=45?'🌫️':c>=3?'☁️':c>=1?'⛅':'☀️';
+function twKey(t){return t.date+'|'+t.stops.map(s=>(+s.lat).toFixed(2)+','+(+s.lng).toFixed(2)).join(';')}
+function twWin(t,p){return t.stops.map((s,i)=>{const r=p.rows[i];if(!r)return null;const night=s.role==='night'&&i>0&&i<t.stops.length-1;let a=(r.day-1)*1440+r.arr,b=night?r.day*1440+r.dep:(r.day-1)*1440+r.dep;if(i===0){a=Math.max(0,a-60)}if(i===t.stops.length-1&&s.role==='night')b=a+12*60;if(b-a<60)b=a+60;return{a,b,night}})}
+async function twLoad(t,p){const k=twKey(t),c=TW[t.id];if(c&&c.k===k&&(c.busy||Date.now()-c.at<36e5))return;const days=p.days.length,start=t.date;let end=addDays(t.date,days);if(end>addDays(today(),15))end=addDays(today(),15);
+ const now=new Date(),d0=new Date(start+'T00:00:00'),ahead=(d0-now)/864e5;if(!t.date||isNaN(d0)){return}if(ahead>15){TW[t.id]={k,at:Date.now(),far:Math.ceil(ahead-15)};return}if((new Date(end+'T23:00:00')-now)<-864e5){TW[t.id]={k,at:Date.now(),past:true};return}
+ TW[t.id]={k,at:Date.now(),busy:true};const pts=[],idx=t.stops.map(s=>{const kk=(+s.lat).toFixed(2)+','+(+s.lng).toFixed(2);let j=pts.findIndex(q=>q.k===kk);if(j<0){pts.push({k:kk,lat:(+s.lat).toFixed(3),lng:(+s.lng).toFixed(3)});j=pts.length-1}return j});
+ try{const r=await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${pts.map(q=>q.lat).join(',')}&longitude=${pts.map(q=>q.lng).join(',')}&hourly=temperature_2m,apparent_temperature,wind_speed_10m,wind_gusts_10m,precipitation,precipitation_probability,weather_code&timezone=Asia%2FRiyadh&start_date=${start}&end_date=${end}`);if(!r.ok)throw 0;let j=await r.json();if(!Array.isArray(j))j=[j];
+  TW[t.id]={k,at:Date.now(),h:j.map(x=>x.hourly),idx};}catch(_){TW[t.id]={k,at:Date.now()-36e5+12e4,err:true}}if(S.view==='trip'&&tripById(S.id)===t)render()}
+function twStats(t,p){const c=TW[t.id];if(!c||!c.h)return null;const W=twWin(t,p);return t.stops.map((s,i)=>{const w=W[i],H=c.h[c.idx[i]];if(!w||!H)return null;const base=new Date(t.date+'T00:00:00').getTime();const o={tmin:99,tmax:-99,fmin:99,wind:0,gust:0,rain:0,prob:0,code:0,n:0,cold:null,windAt:null};
+  for(let k=0;k<H.time.length;k++){const m=(new Date(H.time[k]+':00').getTime()-base)/6e4;if(m<Math.floor(w.a/60)*60||m>w.b)continue;o.n++;const T=H.temperature_2m[k],F=H.apparent_temperature[k],Wd=H.wind_speed_10m[k],G=H.wind_gusts_10m[k];
+   if(T<o.tmin){o.tmin=T;o.cold=m}if(T>o.tmax)o.tmax=T;if(F<o.fmin)o.fmin=F;if(Wd>o.wind){o.wind=Wd;o.windAt=m}if(G>o.gust)o.gust=G;o.rain+=H.precipitation[k]||0;o.prob=Math.max(o.prob,H.precipitation_probability[k]||0);o.code=Math.max(o.code,H.weather_code[k]||0)}return o.n?o:null})}
+function twAlerts(t,st){const out=[];const hm=m=>{const d=Math.floor(m/1440)+1;return dayLbl(t,d,true)+' '+fmt(m%1440)};st.forEach((o,i)=>{if(!o)return;const s=t.stops[i],n='«'+s.name+'»';
+  if(o.gust>=55||o.wind>=40)out.push(['🌪️',`رياح قوية في ${n}: ${Math.round(o.wind)} كم/س وهبات ${Math.round(o.gust)} — غبار محتمل، ثبّت الخيام وانتبه للرؤية`,2]);else if(o.gust>=40||o.wind>=28)out.push(['💨',`رياح نشطة في ${n} (${Math.round(o.wind)} كم/س، هبات ${Math.round(o.gust)}) حوالي ${hm(o.windAt)}`,1]);
+  if(o.tmin<=2||o.fmin<=0)out.push(['🥶',`برد شديد في ${n}: تنزل لـ ${Math.round(o.tmin)}° (الإحساس ${Math.round(o.fmin)}°) حوالي ${hm(o.cold)} — جهّز دفايات وفرش ثقيلة`,2]);else if(o.tmin<=7||o.fmin<=4)out.push(['🧥',`برودة في ${n}: ${Math.round(o.tmin)}° (الإحساس ${Math.round(o.fmin)}°) — خذ ملابس شتوية`,1]);
+  if(o.tmax>=42)out.push(['🔥',`حر شديد في ${n}: ${Math.round(o.tmax)}° — ماء كافي وتجنب الظهر`,2]);
+  if(o.code>=95)out.push(['⛈️',`عواصف رعدية متوقعة في ${n} — ابتعد عن بطون الأودية والشعبان`,2]);else if(o.rain>=3||o.prob>=60)out.push(['🌧️',`مطر متوقع في ${n} (${o.rain.toFixed(1)} مم، احتمال ${o.prob}٪) — انتبه للسيول والتغريز`,o.rain>=10?2:1])});return out}
+function tripWxCard(t,p){if(!t.date||!t.stops.length)return'';twLoad(t,p);const c=TW[t.id];let body;
+ if(!c||c.busy)body='<p class="note">أجيب توقعات الطقس لمحطات الرحلة…</p>';else if(c.far)body=`<p class="note">التوقعات الدقيقة تتوفر قبل الرحلة بـ١٦ يوم — ارجع بعد ${c.far} يوم تقريبًا.</p>`;else if(c.past)body='<p class="note">الرحلة انتهت.</p>';else if(c.err)body='<p class="note">ما قدرت أجيب الطقس الحين — تأكد من الإنترنت.</p>';
+ else{const st=twStats(t,p)||[],al=twAlerts(t,st).sort((a,b)=>b[2]-a[2]);const W=twWin(t,p);
+  body=`${al.length?`<div style="display:grid;gap:6px">${al.map(a=>`<div class="resb" style="--rc:${a[2]>1?'#c2410c':'#d08a1f'};cursor:default"><span>${a[0]} ${esc(a[1])}</span></div>`).join('')}</div>`:'<p class="note" style="color:#2f8a3e">✓ ما فيه تنبيهات طقس على محطات الرحلة</p>'}
+  ${p.days.map(d=>{const ix=t.stops.map((s,i)=>i).filter(i=>p.rows[i]&&p.rows[i].day===d.day&&st[i]);if(!ix.length)return'';return`<div class="pch">${esc(dayLbl(t,d.day))}</div>${ix.map(i=>{const o=st[i],s=t.stops[i];return`<div class="wxhr" style="grid-template-columns:26px 1fr auto;border:1px solid var(--line);border-radius:10px;background:var(--card)"><span style="font-size:18px">${WXC(o.code)}</span><span><b>${esc(s.name)}</b> <small>${fmt(p.rows[i].arr%1440)}${W[i].night?' · المبيت':''}</small><br><small>💨 ${Math.round(o.wind)} كم/س${o.gust>=30?' (هبات '+Math.round(o.gust)+')':''}${o.rain>=0.2?' · 🌧️ '+o.rain.toFixed(1)+' مم':o.prob>=30?' · 🌧️ '+o.prob+'٪':''}</small></span><b style="white-space:nowrap">${Math.round(o.tmin)}°–${Math.round(o.tmax)}°</b></div>`}).join('')}`}).join('')}
+  <p class="note">لكل محطة: من وقت وصولك لين تمشي (وللمبيت لين الصبح). المصدر Open-Meteo · ${fmt(new Date(c.at).getHours()*60+new Date(c.at).getMinutes())}</p>`}
+ return`<div class="sec" id="wxSec">🌤️ طقس الرحلة</div><div class="sum" style="gap:8px">${body}</div>`}
+function twAlertN(t){const c=TW[t.id];if(!c||!c.h)return 0;try{return twAlerts(t,twStats(t,plan(t))||[]).length}catch(_){return 0}}
 function quickBar(t){const ro=SHARED&&!CANED(),c=prepCount(t),me=SHARED&&SH?SH.me:'';const mineN=me?prepRows(t).filter(r=>r.who===me).length:0;
  return`<div class="chips" style="flex-wrap:wrap;position:sticky;top:-14px;z-index:5;background:var(--bg);padding:6px 0;margin:-6px 0 0">
  ${ro?`<button class="chip" data-act="jump" data-id="prepSec">🍖 التجهيزات${mineN?' · عليك '+mineN:''}</button>`:`<button class="chip" data-pa="open">🍖 الأكل والتجهيزات${c.meals||c.gear?' · '+(c.meals+c.gear):''}${mineN?' · عليك '+mineN:''}</button>`}
- <button class="chip" data-act="jump" data-id="kitSec">💰 القطة</button>${!SHARED&&!t.shared?`<button class="chip" data-act="jump" data-id="memSec">👥 الأعضاء${(t.members||[]).length?' '+t.members.length:''}</button>`:''}</div>`}
+ <button class="chip" data-act="jump" data-id="wxSec">${(n=>n?'⚠️ الطقس · '+n:'🌤️ الطقس')(twAlertN(t))}</button><button class="chip" data-act="jump" data-id="kitSec">💰 القطة</button>${!SHARED&&!t.shared?`<button class="chip" data-act="jump" data-id="memSec">👥 الأعضاء${(t.members||[]).length?' '+t.members.length:''}</button>`:''}</div>`}
 function prepCard(t){const c=prepCount(t);if(SHARED&&!CANED()){const me=SH.me,mine=prepMerge(prepRows(t)).filter(x=>x.who===me||x.who==='الكل');if(!c.meals&&!c.gear)return`<div class="sec" id="prepSec">الأكل والتجهيزات</div>${claimBox(t)}`;
   return`<div class="sec" id="prepSec">الأكل والتجهيزات</div>${mine.length?`<div class="hero" style="gap:6px"><p style="margin:0"><b>اللي عليك يا ${esc(me)}</b></p>${prepListHTML(mine,false)}<button class="btn sm" data-pa="shareList" data-w="${esc(me)}">📤 أرسل قائمتي</button></div>`:`<p class="note">ما عليك شي محدد للحين.</p>`}
   ${claimBox(t)}
@@ -1653,6 +1678,7 @@ function vSharedTrip(t){const d=SH.data,p=plan(t),mine=shMine().filter(q=>!q.k);
   ${(t.meals||[]).filter(m=>m.stop===s.id).map(m=>`<div class="note">🍽️ ${esc(m.when||'وجبة')}${m.name?' — '+esc(m.name):''}${m.who?' · على '+esc(m.who):''}</div>`).join('')}
   <button class="btn sm" data-gaia="${s.lat},${s.lng}" data-gn="${esc(s.name)}" style="justify-self:start">🧭 افتح في Gaia</button>
   ${s.siteId&&siteById(s.siteId)?`<button class="btn sm" data-act="shSite" data-id="${esc(s.siteId)}">تفاصيل ${esc(s.name)} ←</button>`:''}</div>`}).join('')}
+ ${tripWxCard(t,p)}
  ${prepCard(t)}
  ${kittyCard(t)}
  <div class="sec">اطلب تعديل على الرحلة</div>
