@@ -571,7 +571,7 @@ async function pump(){if(OS.busy||!OS.q.length)return;OS.busy=true;const k=OS.q.
  OS.busy=false;if(S.view==='trip'){render();drawTrip()}setTimeout(pump,400)}
 
 /* ================= trip planning ================= */
-function plan(t){try{if(!SHARED||CANED())spApply(t)}catch(_){}const rows=[],days=[];let day=1,tm=toMin(t.start);const vo=+t.vo||25;let cur={day,road:0,off:0,warn:[]};let pending=0;
+function plan(t){try{retSync(t);if(!SHARED||CANED())spApply(t)}catch(_){}const rows=[],days=[];let day=1,tm=toMin((t.stops[0]&&t.stops[0].at)||t.start);const vo=+t.vo||25;let cur={day,road:0,off:0,warn:[]};let pending=0;
  t.stops.forEach((s,i)=>{let leg=null;
   if(i>0){const a=t.stops[i-1];
    const vv=s.mode==='road'?(s.via||[]):[];const k=vv.length?[a,...vv,s].map(q=>`${(+q.lng).toFixed(5)},${(+q.lat).toFixed(5)}`).join(';'):legKey(a,s);const c=OS.cache[k];if(!c){wantLeg(k);if(s.mode==='road')pending++}
@@ -580,7 +580,7 @@ function plan(t){try{if(!SHARED||CANED())spApply(t)}catch(_){}const rows=[],days
    if(s.mode==='road'){if(roadAlt)leg={km:roadAlt.km,min:roadAlt.min,off:false,geo:c.g,ex:roadAlt.ex};else{const d=st*1.3;leg={km:d,min:d/90*60,off:false,est:true}}}
    else{const pts=[a,...(s.path||[]),s];let d=0;for(let j=1;j<pts.length;j++)d+=hav(pts[j-1],pts[j]);d*=(s.path||[]).length?1.05:1.2;leg={km:d,min:d/vo*60,off:true}}
    if(roadAlt){const best=(st<=60&&offMin<roadAlt.min*0.85)?'off':'road';leg.best=best;leg.alt=best==='off'?{km:offKm,min:offMin}:{km:roadAlt.km,min:roadAlt.min}}
-   tm+=leg.min;leg.off?cur.off+=leg.km:cur.road+=leg.km;const ss=sunset(addDays(t.date,day-1),s.lat,s.lng);if(leg.off&&tm>ss)cur.warn.push(`توصل «${s.name}» بعد الغروب (${fmt(ss)}) في مقطع برّي`)}
+   tm+=leg.min;leg.off?cur.off+=leg.km:cur.road+=leg.km;const ss=sunset(addDays(t.date,day-1),s.lat,s.lng);if(leg.off&&tm>ss)cur.warn.push(`توصل «${s.name}» بعد الغروب (${fmt(ss)}) في مقطع برّي`);if(s.at&&/^\d\d:\d\d$/.test(s.at)){const fx=toMin(s.at);if(tm>fx+5)cur.warn.push(`حسب المسافة توصل «${s.name}» ${fmt(tm)} — بعد الوقت اللي حددته ${fmt(fx)}`);tm=fx}}
   const arr=tm;let dep,d0=day;
   if(s.role==='night'&&i>0&&i<t.stops.length-1){cur.night=s.name;days.push(cur);day++;cur={day,road:0,off:0,warn:[]};tm=toMin(t.next);dep=tm}
   else{if(s.role==='night'&&i>0)cur.night=s.name;if(i<t.stops.length-1)tm+=(+s.stay||0);dep=tm}
@@ -594,7 +594,7 @@ function drawTrip(){tripLayer.clearLayers();if(S.view!=='trip')return;const t=tr
   L.marker([s.lat,s.lng],{icon:L.divIcon({className:'',html:`<div class="pin" style="background:#c2410c">${i+1}</div>`,iconSize:[26,26],iconAnchor:[13,30]}),keyboard:false}).addTo(tripLayer)})}
 
 /* ---- editable route: control points on the map ---- */
-var RH=[];function rteSnap(s){RH.push(JSON.stringify({m:s.mode,p:s.path||[],v:s.via||[],vt:!!s.viaTracks}));if(RH.length>200)RH.shift()}
+var RH=[];function rteSnap(s){if(s.retOf)s.retOwn=true;RH.push(JSON.stringify({m:s.mode,p:s.path||[],v:s.via||[],vt:!!s.viaTracks}));if(RH.length>200)RH.shift()}
 function rteUndo(t,s){const x=RH.pop();if(!x){toast('ما فيه شي تتراجع عنه');return}const o=JSON.parse(x);s.mode=o.m;s.path=o.p;s.via=o.v;s.viaTracks=o.vt;save();drawTrip();render()}
 const nearP=(a,b)=>hav(a,b)<0.3;
 function spFind(a,b){for(const p of D.paths||[]){if(nearP(p.a,a)&&nearP(p.b,b))return{p,pts:p.pts.map(q=>({...q}))};if(nearP(p.a,b)&&nearP(p.b,a))return{p,pts:p.pts.slice().reverse().map(q=>({...q}))}}return null}
@@ -611,6 +611,10 @@ function spUseHint(t,i){const h=spHint(t,i);if(!h)return;const s=t.stops[i],e=mk
  if(h.kind==='out'){e.mode='off';e.path=h.pts.map(q=>({...q}));e.pathSaved=h.p.id;t.stops.splice(i,0,e)}
  else{e.mode=s.mode==='off'&&!(s.path||[]).length?'road':s.mode;e.path=[];t.stops.splice(i,0,e);s.mode='off';s.path=h.pts.map(q=>({...q}));s.via=[];s.viaTracks=false;s.pathSaved=h.p.id}
  save();drawTrip();render();toast('استخدمنا مسارك المحفوظ عبر «'+e.name+'»')}
+function retSync(t){t.stops.forEach((s,i)=>{if(!s.retOf)return;const v=t.stops[i-1],b=t.stops[i-2];if(!v||v.id!==s.retOf||!b){delete s.retOf;return}
+ if(Math.abs(s.lat-b.lat)>1e-6||Math.abs(s.lng-b.lng)>1e-6){s.lat=b.lat;s.lng=b.lng}if(!s.retOwn){s.mode=v.mode;s.path=(v.path||[]).slice().reverse().map(q=>({...q}));s.via=(v.via||[]).slice().reverse().map(q=>({...q}))}})}
+function retAdd(t,i){const v=t.stops[i],b=t.stops[i-1];if(!b)return;const r=mkStop('رجوع لـ'+b.name.replace(/^رجوع لـ/,''),b.lat,b.lng,b.siteId);r.stay=0;r.retOf=v.id;t.stops.splice(i+1,0,r);retSync(t);
+ if(!v.stay)v.stay=60;save();drawTrip();render();toast('انضافت الرجعة لـ«'+b.name+'» على نفس المسار')}
 function rteArr(s){if(s.mode==='road'){s.via=s.via||[];return s.via}s.path=s.path||[];return s.path}
 function rteChanged(t,s){if(s.mode!=='road')s.viaTracks=false;save();drawTrip();render()}
 function rteInsert(t,i,ll,ns){const s=t.stops[i],a=t.stops[i-1];if(!ns)rteSnap(s);const arr=rteArr(s),C=[a,...arr,s];let best=0,bd=1e9;const k=Math.cos(ll.lat*Math.PI/180);
@@ -1336,6 +1340,9 @@ P.addEventListener('focusout',e=>{const el=e.target;if(!el.dataset||!el.dataset.
 function psBox(ctx,ph,attrs=''){return`<div class="psw"><input data-ps="${esc(ctx)}" placeholder="${esc(ph)}" autocomplete="off" enterkeyhint="search" ${attrs}><div class="psr" hidden></div></div>`}
 /* ---- stop editor ---- */
 function stopEditor(t,s,i){return`<div class="sedit">
+ <div class="row" style="align-items:center"><label class="note" style="display:flex;align-items:center;gap:6px">⏰ ${i===0?'وقت الانطلاق':'وقت الوصول'}<input type="time" data-sf="at" value="${esc(s.at||'')}" style="min-height:40px"></label>${s.at?'<button class="btn sm ghost" data-sa="atClr">رجّعه تلقائي</button>':'<span class="note">تلقائي حسب المسافة</span>'}
+  ${i>0&&i<t.stops.length-1&&s.role!=='night'?`<label class="note" style="display:flex;align-items:center;gap:6px">المدة<input type="number" min="0" step="5" data-sf="stay" value="${+s.stay||0}" style="width:70px">د</label>`:''}</div>
+ ${i>0&&!s.retOf?(t.stops[i+1]&&t.stops[i+1].retOf===s.id?`<p class="note">↩️ هذي زيارة وترجع بعدها لـ«${esc(t.stops[i-1].name)}» — احذف نقطة الرجعة إذا ما تبيها</p>`:`<button class="btn sm" data-sa="retAdd">↩️ زيارة ورجوع: ارجع بعدها لـ«${esc(t.stops[i-1].name)}» بنفس المسار</button>`):''}
  <label class="f">معلومات / ملاحظات<textarea data-sf="note" rows="2" placeholder="مثال: المدخل من جهة الشرق، أرض صلبة…">${esc(s.note||'')}</textarea></label>
  <div class="note">📍 الموقع الحالي: <span dir="ltr">${(+s.lat).toFixed(5)}, ${(+s.lng).toFixed(5)}</span> · <a href="https://www.google.com/maps?q=${s.lat},${s.lng}" target="_blank" rel="noopener">شوفه في قوقل</a> · <a href="#" data-gaia="${s.lat},${s.lng}" data-gn="${esc(s.name)}">افتحه في Gaia</a></div>
  ${psBox('stop:'+s.id,'🔎 ابحث عن مكان جديد لها (مدينة، فيضة…)')}
@@ -1343,6 +1350,8 @@ function stopEditor(t,s,i){return`<div class="sedit">
  <div class="row"><button class="btn sm" data-sa="mvmap">🗺️ حددها على الخريطة</button><button class="btn sm" data-sa="gps">📡 موقعي الحالي</button><span style="flex:1"></span><button class="btn sm pri" data-sa="edit">تم</button></div></div>`}
 function stopExtra(b){const t=tripById(S.id);const i=+b.closest('[data-i]').dataset.i,s=t.stops[i],a=b.dataset.sa;if(a==='spUse'){spUseHint(t,i);return true}if(a==='spOff'){D.paths=(D.paths||[]).filter(x=>x.id!==s.pathSaved);t.stops.forEach(x=>{if(x.pathSaved===s.pathSaved){x.pathSaved=null}});s.path=[];s.noSaved=true;save();drawTrip();render();toast('انحذف المسار المحفوظ');return true}const mv=(lat,lng)=>{s.lat=+(+lat).toFixed(6);s.lng=+(+lng).toFixed(6);s.siteId=null;s.path=[];s.via=[];s.viaTracks=false;if(t.stops[i+1]){t.stops[i+1].path=[];t.stops[i+1].via=[]}save();render();drawTrip()};
  if(a==='edit'){S.editStop=S.editStop===s.id?null:s.id;render();return true}
+ if(a==='atClr'){delete s.at;save();render();drawTrip();return true}
+ if(a==='retAdd'){retAdd(t,i);return true}
  if(a==='setc'){const c=coordsFrom($('#sc-'+s.id).value||'');if(!c){toast('ما فهمت الإحداثية — مثال: 25.1852, 45.4646');return true}mv(c[0],c[1]);toast('تم تحديث الموقع');return true}
  if(a==='mvmap'){setMode('moveStop',s.id);map.setView([s.lat,s.lng],Math.max(map.getZoom(),11));return true}
  if(a==='gps'){if(!navigator.geolocation){toast('الموقع غير متاح');return true}toast('أحدد موقعك…');navigator.geolocation.getCurrentPosition(p=>{mv(p.coords.latitude,p.coords.longitude);toast('تم — حطيتها على موقعك')},()=>toast('ما قدرت أحدد موقعك'),{enableHighAccuracy:true,timeout:15000});return true}
@@ -1590,7 +1599,7 @@ async function shPost(q,notify){const msg=await encS(SH.key,q);await fetch(NTFY+
 function vSharedTrip(t){const d=SH.data,p=plan(t),mine=shMine();head(t.name,'رحلة '+d.owner+' — أهلًا '+SH.me,false);
  P.innerHTML=`<div class="hero"><p style="margin:0">أهلًا <b>${esc(SH.me)}</b> 👋 هذي رحلة <b>${esc(d.owner)}</b> ${esc(t.date)} — الانطلاق ${esc(t.start)}. تقدر تشوف النقاط وتفاصيل الفياض، وتطلب تعديل.</p><p class="note" style="margin:0">الأعضاء: ${d.members.map(esc).join('، ')}</p></div>
  ${t.stops.map((s,i)=>{const w=p.rows[i];return`<div class="stop"><div class="h"><span class="num">${i+1}</span><b style="flex:1">${esc(s.name)}</b>${i>0&&i<t.stops.length-1&&ROLES[s.role]?`<span class="tag" style="background:#6d4c41">${esc(ROLES[s.role])}</span>`:''}</div>
-  <div class="tm">${i===0?`<span>الانطلاق <b>${fmt(w.dep)}</b></span>`:`<span>الوصول <b>${fmt(w.arr)}</b></span>`}<span>اليوم ${w.day}</span>${i>0?`<span>${w.leg&&w.leg.off?'برّي':'إسفلت'} ${w.leg?w.leg.km.toFixed(0)+' كم':''}</span>`:''}</div>
+  <div class="tm">${i===0?`<span>الانطلاق <b>${fmt(w.dep)}</b></span>`:`<span>الوصول <b>${fmt(w.arr)}</b>${s.at?' ⏰':''}</span>${s.retOf?'<span class="tag" style="background:#7c5a2e">↩️ رجوع</span>':''}`}<span>اليوم ${w.day}</span>${i>0?`<span>${w.leg&&w.leg.off?'برّي':'إسفلت'} ${w.leg?w.leg.km.toFixed(0)+' كم':''}</span>`:''}</div>
   ${s.note?`<div class="note">📝 ${esc(s.note)}</div>`:''}
   ${resBadge(s.lat,s.lng)}
   ${(t.meals||[]).filter(m=>m.stop===s.id).map(m=>`<div class="note">🍽️ ${esc(m.when||'وجبة')}${m.name?' — '+esc(m.name):''}${m.who?' · على '+esc(m.who):''}</div>`).join('')}
