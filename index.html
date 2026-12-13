@@ -615,6 +615,12 @@ function retSync(t){t.stops.forEach((s,i)=>{if(!s.retOf)return;const v=t.stops[i
  if(Math.abs(s.lat-b.lat)>1e-6||Math.abs(s.lng-b.lng)>1e-6){s.lat=b.lat;s.lng=b.lng}if(!s.retOwn){s.mode=v.mode;s.path=(v.path||[]).slice().reverse().map(q=>({...q}));s.via=(v.via||[]).slice().reverse().map(q=>({...q}))}})}
 function retAdd(t,i){const v=t.stops[i],b=t.stops[i-1];if(!b)return;const r=mkStop('رجوع لـ'+b.name.replace(/^رجوع لـ/,''),b.lat,b.lng,b.siteId);r.stay=0;r.retOf=v.id;t.stops.splice(i+1,0,r);retSync(t);
  if(!v.stay)v.stay=60;save();drawTrip();render();toast('انضافت الرجعة لـ«'+b.name+'» على نفس المسار')}
+function coordsList(txt){const out=[];for(const ln of deAr(txt||'').split(/\n|;|\|/)){const l=ln.trim();if(!l)continue;const ms=[...l.matchAll(/(-?\d{1,3}\.\d{2,})\s*[,،\s]\s*(-?\d{1,3}\.\d{2,})/g)];
+ if(ms.length){for(const m of ms){let a=+m[1],b=+m[2];if(a>b&&b<35)[a,b]=[b,a];if(Math.abs(a)<=90&&Math.abs(b)<=180)out.push({lat:+a.toFixed(6),lng:+b.toFixed(6)})}}else{const c=coordsFrom(l);if(c)out.push({lat:+c[0].toFixed(6),lng:+c[1].toFixed(6)})}}return out}
+function coordBox(t,s,i){const a=t.stops[i-1];const cur=(s.mode!=='road'?(s.path||[]):[]).map(q=>q.lat.toFixed(6)+', '+q.lng.toFixed(6)).join('\n');
+ return`<div class="sedit"><label class="f">📍 نقاط المسار بالإحداثيات — من «${esc(a.name)}» إلى «${esc(s.name)}»، كل نقطة بسطر وبالترتيب<textarea id="cp-${esc(s.id)}" dir="ltr" rows="5" placeholder="25.21000, 47.01000&#10;25.25000, 47.10000&#10;أو روابط قوقل ماب">${esc(cur)}</textarea></label>
+ <p class="note">تقدر تلصق إحداثيات من قوقل أو Gaia أو رسالة. البداية والوجهة ما تحتاج تكتبها.</p>
+ <div class="row"><button class="btn sm pri" data-sa="cpGo">ارسم المسار</button><button class="btn sm" data-sa="cpAdd">+ أضفها على المسار الحالي</button><span style="flex:1"></span><button class="btn sm ghost" data-sa="cpX">إلغاء</button></div></div>`}
 function rteArr(s){if(s.mode==='road'){s.via=s.via||[];return s.via}s.path=s.path||[];return s.path}
 function rteChanged(t,s){if(s.mode!=='road')s.viaTracks=false;save();drawTrip();render()}
 function rteInsert(t,i,ll,ns){const s=t.stops[i],a=t.stops[i-1];if(!ns)rteSnap(s);const arr=rteArr(s),C=[a,...arr,s];let best=0,bd=1e9;const k=Math.cos(ll.lat*Math.PI/180);
@@ -851,6 +857,7 @@ function vTrip(){const t=tripById(S.id);if(!t){back();return}if(t.shared&&!CANED
  ${t.stops.map((s,i)=>{const w=p.rows[i];return`${i>0?`<div class="leg ${w.leg.off?'off':''}">${w.leg.off?'برّي':'إسفلت'} · ${w.leg.km.toFixed(0)} كم · ${Math.round(w.leg.min/5)*5} د${w.leg.est?' (تقدير)':''}${w.leg.ex>0.5?` · منها ${w.leg.ex.toFixed(1)} كم برّي للوصول`:''}${(s.path||[]).length?' · مسار مرسوم':''}${w.leg.best&&w.leg.best!==s.mode&&!(s.path||[]).length?` <button class="btn sm" data-sa="mode" data-v="${w.leg.best}" style="min-height:30px;padding:2px 8px">الأسرع: ${w.leg.best==='off'?'برّي':'إسفلت'} ${Math.round(w.leg.alt.min/5)*5} د — طبّق</button>`:''}</div>`:''}
   <div class="stop" data-i="${i}"><div class="h"><span class="num">${i+1}</span><div class="psw" style="flex:1;min-width:0"><input class="nm" data-sf="name" data-ps="stop:${esc(s.id)}" value="${esc(s.name)}" aria-label="اسم النقطة" autocomplete="off"><div class="psr" hidden></div></div><button class="btn sm ghost" data-sa="edit" aria-label="تعديل النقطة" aria-pressed="${S.editStop===s.id}">✏️</button></div>
   ${S.editStop===s.id?stopEditor(t,s,i):(s.note?`<div class="note">📝 ${esc(s.note)}</div>`:'')}
+  ${S.cpStop===s.id&&i>0?coordBox(t,s,i):''}
   <div class="tm">${i===0?`<span>الانطلاق <b>${fmt(w.dep)}</b></span>`:`<span>الوصول <b>${fmt(w.arr)}</b></span>${i<last?(s.role==='night'?`<span>المبيت، والانطلاق <b>${fmt(w.dep)}</b></span>`:`<span>المغادرة <b>${fmt(w.dep)}</b></span>`):''}`}<span>اليوم ${w.day}</span>${i>0&&i===last&&s.role==='night'?'<span>🏕️ المبيت هنا</span>':''}</div>
   ${i>0?`<div class="seg"><button data-sa="mode" data-v="road" aria-pressed="${s.mode==='road'}">الوصول بالإسفلت</button><button data-sa="mode" data-v="off" aria-pressed="${s.mode==='off'}">الوصول برّي</button></div>`:''}
   ${i>0?`<div class="seg">${Object.entries(ROLES).map(([k,v])=>`<button data-sa="role" data-v="${k}" aria-pressed="${s.role===k}">${v}</button>`).join('')}</div>`:''}
@@ -859,6 +866,7 @@ function vTrip(){const t=tripById(S.id);if(!t){back();return}if(t.shared&&!CANED
   <div class="row">${i>0&&i<last&&s.role!=='night'?`<label class="note" style="display:flex;align-items:center;gap:6px">المدة<input type="number" min="0" step="5" data-sf="stay" value="${+s.stay||0}">دقيقة</label>`:''}
    ${i>0?`<button class="btn sm" data-sa="rte">✏️ ${s.mode==='road'?'عدّل المسار يدويًا من نقطة':'عدّل نقاط المسار'+((s.path||[]).length?' ('+s.path.length+')':'')}</button>${(s.mode==='road'&&(s.via||[]).length)?'<button class="btn sm ghost" data-sa="rteReset">↺ المسار الأصلي</button>':''}`:''}
    ${i>0&&s.pathSaved&&(s.path||[]).length&&(D.paths||[]).some(x=>x.id===s.pathSaved)?`<button class="btn sm ghost" data-sa="spOff">🧷 مسار محفوظ · احذفه</button>`:''}${i>0?(h=>h?`<button class="btn sm org" data-sa="spUse">🧷 ${h.kind==='out'?'اطلع':'ادخل'} من مسارك المحفوظ عبر «${esc(h.at.name||'مدخل')}»</button>`:'')(spHint(t,i)):''}
+   ${i>0?`<button class="btn sm" data-sa="cpOpen">📍 مسار بالإحداثيات</button>`:''}
    ${i>0&&s.mode==='off'?`<button class="btn sm org" data-sa="trk">🟧 ${s.viaTracks?'أعد الاقتراح':'اقترح عبر الدروب'}</button><button class="btn sm" data-sa="draw">${(s.path||[]).length?'عدّل الرسم':'ارسم بيدك'}</button>`:''}
    <span style="flex:1"></span><button class="btn sm" data-gaia="${s.lat},${s.lng}" data-gn="${esc(s.name)}" aria-label="افتح في Gaia" title="افتح في Gaia">🧭</button><button class="btn sm" data-sa="up" ${i===0?'disabled':''} aria-label="لفوق">↑</button><button class="btn sm" data-sa="dn" ${i===last?'disabled':''} aria-label="لتحت">↓</button><button class="btn sm danger" data-sa="rm" aria-label="حذف">✕</button></div></div>`}).join('')}
  ${t.stops.length?psBox('add','🔎 + أضف نقطة: اكتب اسم مدينة أو فيضة…'):''}
@@ -1350,6 +1358,12 @@ function stopEditor(t,s,i){return`<div class="sedit">
  <div class="row"><button class="btn sm" data-sa="mvmap">🗺️ حددها على الخريطة</button><button class="btn sm" data-sa="gps">📡 موقعي الحالي</button><span style="flex:1"></span><button class="btn sm pri" data-sa="edit">تم</button></div></div>`}
 function stopExtra(b){const t=tripById(S.id);const i=+b.closest('[data-i]').dataset.i,s=t.stops[i],a=b.dataset.sa;if(a==='spUse'){spUseHint(t,i);return true}if(a==='spOff'){D.paths=(D.paths||[]).filter(x=>x.id!==s.pathSaved);t.stops.forEach(x=>{if(x.pathSaved===s.pathSaved){x.pathSaved=null}});s.path=[];s.noSaved=true;save();drawTrip();render();toast('انحذف المسار المحفوظ');return true}const mv=(lat,lng)=>{s.lat=+(+lat).toFixed(6);s.lng=+(+lng).toFixed(6);s.siteId=null;s.path=[];s.via=[];s.viaTracks=false;if(t.stops[i+1]){t.stops[i+1].path=[];t.stops[i+1].via=[]}save();render();drawTrip()};
  if(a==='edit'){S.editStop=S.editStop===s.id?null:s.id;render();return true}
+ if(a==='cpOpen'){S.cpStop=S.cpStop===s.id?null:s.id;render();setTimeout(()=>{const e=document.getElementById('cp-'+s.id);if(e){e.scrollIntoView({block:'center'});e.focus()}},50);return true}
+ if(a==='cpX'){S.cpStop=null;render();return true}
+ if(a==='cpGo'||a==='cpAdd'){const e=document.getElementById('cp-'+s.id);const pts=coordsList(e&&e.value);if(!pts.length){toast('ما لقيت إحداثيات — اكتب مثل: 25.21, 47.01');return true}
+  rteSnap(s);const base=a==='cpAdd'&&s.mode!=='road'?(s.path||[]):[];
+  if(base.length){s.mode='off';for(const q of pts)rteInsert(t,i,q,true)}else{s.mode='off';s.path=pts}
+  s.via=[];s.viaTracks=false;s.noSaved=false;S.cpStop=null;save();spSave(t,i);drawTrip();render();try{map.fitBounds(L.latLngBounds([t.stops[i-1],...s.path,s].map(q=>[q.lat,q.lng])),{padding:[40,40]})}catch(_){}toast('انرسم المسار من '+s.path.length+' نقطة');return true}
  if(a==='atClr'){delete s.at;save();render();drawTrip();return true}
  if(a==='retAdd'){retAdd(t,i);return true}
  if(a==='setc'){const c=coordsFrom($('#sc-'+s.id).value||'');if(!c){toast('ما فهمت الإحداثية — مثال: 25.1852, 45.4646');return true}mv(c[0],c[1]);toast('تم تحديث الموقع');return true}
