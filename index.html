@@ -894,6 +894,7 @@ function vTrip(){if(SHARED&&!tripById(S.id)&&tripById('shared'))S.id='shared';co
  <button class="btn" data-act="opt" ${t.stops.length<4?'disabled':''}>رتّب أقصر طريق (يثبّت البداية والنهاية)</button>
  ${tripWxCard(t,p)}
  ${prepCard(t)}
+ ${myGearCard(t)}
  ${kittyCard(t)}
  ${t.shared?memberBox(t):ownerShareUI(t)}
  <div class="sec">التصدير</div>
@@ -1010,6 +1011,9 @@ P.addEventListener('click',e=>{const b=e.target.closest('[data-act],[data-sa]');
  else if(a==='layout'){MLAY.pref=id;if(id==='both')mapMini(false);render();toast(id==='focus'?'الخريطة بتختفي لما تنزل في القائمة':'الخريطة والقائمة دائمًا مع بعض')}
  else if(a==='jump'){const e=document.getElementById(id);if(e)e.scrollIntoView({behavior:'smooth',block:'start'})}
  else if(a==='gaddMe'){gaddSend()}
+ else if(a==='mgAdd'){const n=($('#mgNew').value||'').trim();if(!n){toast('اكتب اسم الغرض');return}mgList().push({id:uid(),n,at:Date.now()});save();render();setTimeout(()=>{const e=$('#mgNew');if(e)e.focus()},50)}
+ else if(a==='mgDel'){const x=mgList().find(y=>y.id===id);if(!x)return;if(!confirm('تحذف «'+x.n+'» من قائمتك لكل الرحلات؟'))return;D.mygear=D.mygear.filter(y=>y.id!==id);save();render();toast('انحذف «'+x.n+'»')}
+ else if(a==='mgReset'){const t=tripById(S.id);if(t){t.myPack={};t.updatedAt=Date.now();save();render()}}
  else if(a==='shareSum'){const t=tripById(S.id)||tripById('shared');if(t)shareSummary(t,b.classList.contains('chip')?null:b)}
  else if(a==='shareMealsRO'){const t=tripById('shared');if(t)shareText(mealsText(t),'وجبات '+t.name)}
  else if(a==='gpx'){const t=tripById(S.id);dl(safeName(t.name)+'.gpx',tripGpx(t),'application/gpx+xml');toast('افتح الملف واختر Gaia GPS')}
@@ -1190,7 +1194,7 @@ if('serviceWorker' in navigator&&location.protocol==='https:'&&!IN_FRAME){const 
 const netState=()=>{if(!navigator.onLine)toast('أنت بدون إنترنت — تشتغل بآخر بيانات وخرائط محفوظة')};window.addEventListener('offline',netState);window.addEventListener('online',()=>toast('رجع الإنترنت'));if(!navigator.onLine)setTimeout(netState,800);
 /* ---- sync between devices: secret GitHub Gist ---- */
 var SY={busy:false,timer:null,last:0,gist:null,err:''};
-var SYK='barr.sync',SYC=['sites','reports','trips','layers','paths'],SYF='barr-sync.json';window.barrData=()=>D;
+var SYK='barr.sync',SYC=['sites','reports','trips','layers','paths','mygear'],SYF='barr-sync.json';window.barrData=()=>D;
 function syncCfg(){try{return JSON.parse(localStorage.getItem(SYK))||{}}catch(_){return{}}}
 function syncSetCfg(c){try{localStorage.setItem(SYK,JSON.stringify(c))}catch(_){}}
 function syncTok(){return syncCfg().tok||''}
@@ -1554,10 +1558,19 @@ function tripWxCard(t,p){if(!t.date||!t.stops.length)return'';twLoad(t,p);const 
   <p class="note">لكل محطة: من وقت وصولك لين تمشي (وللمبيت لين الصبح). المصدر Open-Meteo · ${fmt(new Date(c.at).getHours()*60+new Date(c.at).getMinutes())}</p>`}
  return`<div class="sec" id="wxSec">🌤️ طقس الرحلة</div><div class="sum" style="gap:8px">${body}</div>`}
 function twAlertN(t){const c=TW[t.id];if(!c||!c.h)return 0;try{return twAlerts(t).reduce((a,x)=>a+x.lines.length,0)}catch(_){return 0}}
+const MG_SEED=['خيمة الحمام والكرسي','سليباغ','مخدتين كبيرة','الشماغ الشتوي','قدر الضغط الكهربائي','الشرابات ضد التراب','ثوب','بيجاما داخلية','جاكيت','أحبال المقاومة','صابون فيري وليفة'];
+function mgList(){D.mygear=D.mygear||[];try{if(!localStorage.getItem('barr.mgSeed')){MG_SEED.forEach((n,i)=>{const id='mg-seed-'+(i+1);if(!D.mygear.some(x=>x.id===id)&&!(D.del&&D.del['mygear:'+id]))D.mygear.push({id,n,at:Date.now()})});localStorage.setItem('barr.mgSeed','1');save()}}catch(_){}return D.mygear}
+function myGearCard(t){if(SHARED||t.shared)return'';const L2=mgList(),pk=t.myPack||{},done=L2.filter(x=>pk[x.id]).length;
+ return`<div class="sec" id="myGearSec">🎒 أغراضي الخاصة <span class="note">— ما يشوفها غيرك</span></div><div class="sum" style="gap:8px">
+ <div class="row" style="justify-content:space-between"><b>${done}/${L2.length} جاهز</b>${done?'<button class="btn sm ghost" data-act="mgReset">صفّر التشييك</button>':''}</div>
+ ${L2.length?`<div style="display:grid;gap:4px">${L2.map(x=>`<div class="pli" style="padding:6px 10px"><label style="display:flex;gap:10px;align-items:center;flex:1;cursor:pointer"><input type="checkbox" data-mgck="${esc(x.id)}" ${pk[x.id]?'checked':''} style="width:22px;height:22px"><span style="${pk[x.id]?'text-decoration:line-through;color:var(--mute)':''}">${esc(x.n)}</span></label><button class="btn sm ghost" data-act="mgDel" data-id="${esc(x.id)}" aria-label="حذف">✕</button></div>`).join('')}</div>`:'<p class="note">القائمة فاضية — أضف أغراضك تحت.</p>'}
+ <div class="pit"><input id="mgNew" placeholder="+ غرض جديد (يبقى لكل رحلاتك)"><button class="btn sm org" data-act="mgAdd">أضف</button></div>
+ <p class="note">القائمة نفسها لكل رحلاتك، والتشييك لكل رحلة لحالها. تتزامن بين أجهزتك ولا تنرسل للأعضاء.</p></div>`}
+document.addEventListener('change',e=>{const c=e.target.closest('[data-mgck]');if(!c)return;const t=tripById(S.id);if(!t)return;t.myPack=t.myPack||{};if(c.checked)t.myPack[c.dataset.mgck]=1;else delete t.myPack[c.dataset.mgck];t.updatedAt=Date.now();save();render()});
 function quickBar(t){const ro=SHARED&&!CANED(),c=prepCount(t),me=SHARED&&SH?SH.me:'';const mineN=me?prepRows(t).filter(r=>r.who===me).length:0;
  return`<div class="chips" style="flex-wrap:wrap;position:sticky;top:-14px;z-index:5;background:var(--bg);padding:6px 0;margin:-6px 0 0">
  ${ro?`<button class="chip" data-act="jump" data-id="prepSec">🍖 التجهيزات${mineN?' · عليك '+mineN:''}</button>`:`<button class="chip" data-pa="open">🍖 الأكل والتجهيزات${c.meals||c.gear?' · '+(c.meals+c.gear):''}${mineN?' · عليك '+mineN:''}</button>`}
- <button class="chip" data-act="jump" data-id="wxSec">${(n=>n?'⚠️ الطقس · '+n:'🌤️ الطقس')(twAlertN(t))}</button><button class="chip" data-act="jump" data-id="kitSec">💰 القطة</button><button class="chip" data-act="shareSum">📣 أرسل الملخص</button>${!SHARED&&!t.shared?`<button class="chip" data-act="jump" data-id="memSec">👥 الأعضاء${(t.members||[]).length?' '+t.members.length:''}</button>`:''}</div>`}
+ <button class="chip" data-act="jump" data-id="wxSec">${(n=>n?'⚠️ الطقس · '+n:'🌤️ الطقس')(twAlertN(t))}</button>${!SHARED&&!t.shared?(L2=>`<button class="chip" data-act="jump" data-id="myGearSec">🎒 أغراضي ${L2.filter(x=>(t.myPack||{})[x.id]).length}/${L2.length}</button>`)(mgList()):''}<button class="chip" data-act="jump" data-id="kitSec">💰 القطة</button><button class="chip" data-act="shareSum">📣 أرسل الملخص</button>${!SHARED&&!t.shared?`<button class="chip" data-act="jump" data-id="memSec">👥 الأعضاء${(t.members||[]).length?' '+t.members.length:''}</button>`:''}</div>`}
 function prepCard(t){const c=prepCount(t);if(SHARED&&!CANED()){const me=SH.me,mine=prepMerge(prepRows(t)).filter(x=>x.who===me||x.who==='الكل');if(!c.meals&&!c.gear)return`<div class="sec" id="prepSec">الأكل والتجهيزات</div>${claimBox(t)}`;
   return`<div class="sec" id="prepSec">الأكل والتجهيزات</div>${mine.length?`<div class="hero" style="gap:6px"><p style="margin:0"><b>اللي عليك يا ${esc(me)}</b></p>${prepListHTML(mine,false)}<button class="btn sm" data-pa="shareList" data-w="${esc(me)}">📤 أرسل قائمتي</button></div>`:`<p class="note">ما عليك شي محدد للحين.</p>`}
   ${claimBox(t)}
@@ -1759,6 +1772,7 @@ function vSharedTrip(t){const d=SH.data,p=plan(t),mine=shMine().filter(q=>!q.k);
   ${s.siteId&&siteById(s.siteId)?`<button class="btn sm" data-act="shSite" data-id="${esc(s.siteId)}">تفاصيل ${esc(s.name)} ←</button>`:''}</div>`}).join('')}
  ${tripWxCard(t,p)}
  ${prepCard(t)}
+ ${myGearCard(t)}
  ${kittyCard(t)}
  <div class="sec">اطلب تعديل على الرحلة</div>
  <textarea id="rqText" rows="3" placeholder="مثال: نأخر الانطلاق ساعة، أو نضيف وقفة في…" style="width:100%"></textarea>
