@@ -1189,11 +1189,16 @@ function syncHash(x){const t=JSON.stringify(x);let h=0;for(let i=0;i<t.length;i+
 function syncTrack(){if(!D)return;D.stamp=D.stamp||{};D.del=D.del||{};D.snap=D.snap||{};const now=Date.now(),seen={};
  for(const key of SYC)for(const it of D[key]||[]){if(!it||!it.id)continue;const k=key+':'+it.id,hh=syncHash(it);seen[k]=1;const base=(D.feedHash&&D.feedHash[k]===hh)||syncSeed().has(k+'|'+hh);if(base){if(D.stamp[k]!==1){D.stamp[k]=1;D.snap[k]=hh}continue}if(D.snap[k]!==hh){D.snap[k]=hh;D.stamp[k]=now;delete D.del[k]}}
  for(const k of Object.keys(D.snap))if(!seen[k]){delete D.snap[k];delete D.stamp[k];D.del[k]=now}
- if(SY&&SY.ready&&!SY.applying&&syncTok()){clearTimeout(SY.timer);SY.timer=setTimeout(()=>syncRun(false),4000)}}
+ if(SY&&SY.ready&&!SY.applying&&syncTok()){clearTimeout(SY.timer);SY.timer=setTimeout(()=>syncRun(false),Math.max(8000,(SY.retryAt||0)-Date.now()))}}
 var SYSEED=null;function syncSeed(){if(!SYSEED){SYSEED=new Set();for(const key of SYC)for(const it of SEED[key]||[])if(it&&it.id)SYSEED.add(key+':'+it.id+'|'+syncHash(it))}return SYSEED}
 function syncStatus(){const c=syncCfg();if(SY.err)return'آخر محاولة فشلت: '+SY.err;return c.at?'آخر مزامنة: '+new Date(c.at).toLocaleString('ar-SA-u-nu-latn',{dateStyle:'medium',timeStyle:'short'}):'لم تتم مزامنة بعد'}
 async function gh(path,opt={}){const r=await fetch('https://api.github.com'+path,{...opt,headers:{'Accept':'application/vnd.github+json','Authorization':'Bearer '+syncTok(),...(opt.body?{'Content-Type':'application/json'}:{})}});
- if(r.status===401)throw new Error('التوكن غير صالح أو منتهي');if(r.status===403||r.status===404)throw new Error('التوكن ما عنده صلاحية Gists');if(!r.ok)throw new Error('GitHub '+r.status);return r.json()}
+ if(r.status===401)throw new Error('التوكن غير صالح أو منتهي');
+ if(r.status===403||r.status===404||r.status===429){let msg='';try{msg=(await r.json()).message||''}catch(_){}const ra=+r.headers.get('retry-after')||0,rem=r.headers.get('x-ratelimit-remaining'),rst=+r.headers.get('x-ratelimit-reset')||0;
+  if(r.status===429||/rate limit|abuse/i.test(msg)||rem==='0'||ra){const e=new Error('GitHub طلب تهدئة — بيعيد تلقائيًا');e.code='rate';e.retry=ra||(rem==='0'&&rst?Math.max(30,rst-Date.now()/1e3):60);throw e}
+  if(r.status===404){const e=new Error('ما لقيت ملف الرحلة على GitHub (انحذف؟)');e.code='nf';throw e}
+  throw new Error('التوكن ما عنده صلاحية Gists'+(msg?' ('+msg.slice(0,60)+')':''))}
+ if(!r.ok)throw new Error('GitHub '+r.status);return r.json()}
 const SYPF='barr-photos.json',PH_BATCH=2.5e6;
 const phUp=()=>{try{return new Set(JSON.parse(localStorage.getItem('barr.phup'))||[])}catch(_){return new Set()}};
 const phUpSave=s=>{try{localStorage.setItem('barr.phup',JSON.stringify([...s]))}catch(_){}};
@@ -1233,7 +1238,7 @@ async function syncRun(manual){if(SHARED)return;if(!syncTok()||SY.busy||!navigat
    if(id)await gh('/gists/'+id,{method:'PATCH',body:JSON.stringify({files})});
    else{const g=await gh('/gists',{method:'POST',body:JSON.stringify({description:'دروب أبو خالد — مزامنة الأجهزة (لا تحذفه)',public:false,files})});syncSetCfg({...syncCfg(),gist:g.id,chk:Date.now()})}}
   const c=syncCfg();if(extras.length)c.merged=[...new Set([...(c.merged||[]),...extras])];c.at=Date.now();syncSetCfg(c);if(manual)toast('تمت المزامنة ✓')}
- catch(e){SY.applying=false;SY.err=/fetch|network|load failed/i.test(e.message||'')?'ما قدرت أوصل لـ GitHub — تأكد من الإنترنت وجرّب «زامن الحين»':(e.message||'خطأ');if(manual)toast('ما تمت المزامنة: '+SY.err)}
+ catch(e){SY.applying=false;if(e.code==='rate'){SY.retryAt=Date.now()+e.retry*1e3;clearTimeout(SY.rtt);SY.rtt=setTimeout(()=>syncRun(false),e.retry*1e3+1000)}SY.err=/fetch|network|load failed/i.test(e.message||'')?'ما قدرت أوصل لـ GitHub — تأكد من الإنترنت وجرّب «زامن الحين»':(e.message||'خطأ');if(manual)toast('ما تمت المزامنة: '+SY.err)}
  finally{SY.busy=false}}
 async function syncConnect(t){const old=syncCfg();syncSetCfg({tok:t});SY.err='';
  try{await gh('/gists?per_page=1')}catch(e){syncSetCfg(old);toast(e.message);return false}
@@ -1632,14 +1637,15 @@ async function shareSites(t){const out=[],seen=new Set();for(const s of t.stops)
   const pr=D.reports.filter(q=>q.siteId===x.id&&q.photos&&q.photos.length).sort((a,b)=>a.date<b.date?1:-1)[0];let ph=null;try{ph=pr?await shrink(await phGet(pr.photos[0])):null}catch(_){}
   out.push({id:x.id,name:x.name,lat:x.lat,lng:x.lng,region:x.region||'',access:x.access||'',approx:!!x.approx,st:r?r.status:'none',date:r?r.date:'',text:r?r.text:'',src:r?r.source:'',ph})}return out}
 var SHP={t:null,busy:false};
-function shareSchedule(){clearTimeout(SHP.t);SHP.t=setTimeout(()=>{for(const t of D.trips)if(t.share&&t.share.g&&(t.members||[]).length&&shareBasis(t)!==t.share.h)publishShare(t)},4000)}
+function shareSchedule(){clearTimeout(SHP.t);const w=Math.max(10000,(SHP.retryAt||0)-Date.now());SHP.t=setTimeout(()=>{for(const t of D.trips)if(t.share&&t.share.g&&(t.members||[]).length&&shareBasis(t)!==t.share.h)publishShare(t)},w)}
 async function publishShare(t){if(SHARED||SHP.busy||!syncTok())return false;SHP.busy=true;try{t.share=t.share||{};const sh=t.share;if(!sh.k)sh.k=rnd(32);if(!sh.topic)sh.topic='barr-'+rnd(12).replace(/[-_]/g,'x');
   const key=await rawKey(sh.k),salt=crypto.getRandomValues(new Uint8Array(16)),w=[];
   for(const m of t.members||[]){const pk=await phoneKey(m.phone,salt);w.push(await encS(pk,{k:sh.k,n:m.name}))}w.sort(()=>Math.random()-.5);
   const data={owner:(D.ownerName||'أحمد'),trip:sharePayload(t),sites:await shareSites(t),members:(t.members||[]).map(m=>m.name),topic:sh.topic,perms:Object.fromEntries((t.members||[]).map(m=>[m.name,m.perm||'req'])),kitty:t.kitty||{pays:[],del:[]},ev:sh.ev||[],dec:Object.fromEntries((t.requests||[]).filter(r=>r.status!=='pending').map(r=>[r.rid,r.status])),at:Date.now()};
   const body=JSON.stringify({v:2,s:b64u(salt),w,d:await encS(key,data)}),files={'barr-trip.json':{content:body}};
   if(sh.g)await gh('/gists/'+sh.g,{method:'PATCH',body:JSON.stringify({files})});else{const g=await gh('/gists',{method:'POST',body:JSON.stringify({description:'دروب أبو خالد — رحلة خاصة (مشفّرة)',public:false,files})});sh.g=g.id}
-  sh.h=shareBasis(t);sh.at=Date.now();SHP.busy=false;save();try{await ntfyPostEnc(sh.topic+'-d',key,{k:'state',id:uid(),at:data.at,pa:sh.patchAt||0,trip:data.trip,kitty:data.kitty,perms:data.perms,members:data.members,dec:data.dec})}catch(_){}return true}catch(e){SHP.busy=false;toast('ما قدرت أحدّث الرحلة المشاركة: '+(e.message||''));return false}}
+  sh.h=shareBasis(t);sh.at=Date.now();SHP.busy=false;save();try{await ntfyPostEnc(sh.topic+'-d',key,{k:'state',id:uid(),at:data.at,pa:sh.patchAt||0,trip:data.trip,kitty:data.kitty,perms:data.perms,members:data.members,dec:data.dec})}catch(_){}return true}catch(e){SHP.busy=false;if(e.code==='rate'){SHP.retryAt=Date.now()+e.retry*1e3;clearTimeout(SHP.rt);SHP.rt=setTimeout(shareSchedule,e.retry*1e3+500);if(!SHP.rtold||Date.now()-SHP.rtold>6e5){SHP.rtold=Date.now();toast('GitHub طلب تهدئة من كثر التعديلات — بيحدّث الرحلة للأعضاء تلقائيًا بعد شوي')}return false}
+  if(!SHP.errAt||Date.now()-SHP.errAt>3e5){SHP.errAt=Date.now();toast('ما قدرت أحدّث الرحلة المشاركة: '+(e.message||''))}SHP.lastErr=e.message;return false}}
 function ownerShareUI(t){const mem=t.members||[],reqs=(t.requests||[]).slice().sort((a,b)=>(a.status==='pending'?0:1)-(b.status==='pending'?0:1)||b.at-a.at);const pend=reqs.filter(r=>r.status==='pending').length;
  return`<div class="sec" id="memSec">أعضاء الرحلة ${mem.length?'('+mem.length+')':''}</div>
  ${mem.map(m=>`<div class="row" style="justify-content:space-between;border:1px solid var(--line);border-radius:12px;padding:8px 12px"><span><b>${esc(m.name)}</b> <span class="note" dir="ltr">0${esc(m.phone)}</span></span><select data-mperm="${esc(m.id)}" style="min-height:36px;max-width:150px" aria-label="صلاحية ${esc(m.name)}"><option value="req" ${m.perm!=='edit'?'selected':''}>🕓 يحتاج موافقتي</option><option value="edit" ${m.perm==='edit'?'selected':''}>✏️ يعدّل مباشرة</option></select><button class="btn sm danger" data-act="rmMem" data-id="${esc(m.id)}" aria-label="حذف">✕</button></div>`).join('')}
