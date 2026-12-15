@@ -1003,6 +1003,7 @@ P.addEventListener('click',e=>{const b=e.target.closest('[data-act],[data-sa]');
  else if(a==='layout'){MLAY.pref=id;if(id==='both')mapMini(false);render();toast(id==='focus'?'الخريطة بتختفي لما تنزل في القائمة':'الخريطة والقائمة دائمًا مع بعض')}
  else if(a==='jump'){const e=document.getElementById(id);if(e)e.scrollIntoView({behavior:'smooth',block:'start'})}
  else if(a==='gaddMe'){gaddSend()}
+ else if(a==='shareSum'){const t=tripById(S.id)||tripById('shared');if(t)shareSummary(t,b.classList.contains('chip')?null:b)}
  else if(a==='shareMealsRO'){const t=tripById('shared');if(t)shareText(mealsText(t),'وجبات '+t.name)}
  else if(a==='gpx'){const t=tripById(S.id);dl(safeName(t.name)+'.gpx',tripGpx(t),'application/gpx+xml');toast('افتح الملف واختر Gaia GPS')}
  else if(a==='delTrip'){if(b.dataset.sure){D.trips=D.trips.filter(t=>t.id!==S.id);save();hist.length=0;go('trips',null,false);tripLayer.clearLayers()}else{b.dataset.sure=1;b.textContent='متأكد؟ اضغط مرة ثانية'}}
@@ -1549,7 +1550,7 @@ function twAlertN(t){const c=TW[t.id];if(!c||!c.h)return 0;try{return twAlerts(t
 function quickBar(t){const ro=SHARED&&!CANED(),c=prepCount(t),me=SHARED&&SH?SH.me:'';const mineN=me?prepRows(t).filter(r=>r.who===me).length:0;
  return`<div class="chips" style="flex-wrap:wrap;position:sticky;top:-14px;z-index:5;background:var(--bg);padding:6px 0;margin:-6px 0 0">
  ${ro?`<button class="chip" data-act="jump" data-id="prepSec">🍖 التجهيزات${mineN?' · عليك '+mineN:''}</button>`:`<button class="chip" data-pa="open">🍖 الأكل والتجهيزات${c.meals||c.gear?' · '+(c.meals+c.gear):''}${mineN?' · عليك '+mineN:''}</button>`}
- <button class="chip" data-act="jump" data-id="wxSec">${(n=>n?'⚠️ الطقس · '+n:'🌤️ الطقس')(twAlertN(t))}</button><button class="chip" data-act="jump" data-id="kitSec">💰 القطة</button>${!SHARED&&!t.shared?`<button class="chip" data-act="jump" data-id="memSec">👥 الأعضاء${(t.members||[]).length?' '+t.members.length:''}</button>`:''}</div>`}
+ <button class="chip" data-act="jump" data-id="wxSec">${(n=>n?'⚠️ الطقس · '+n:'🌤️ الطقس')(twAlertN(t))}</button><button class="chip" data-act="jump" data-id="kitSec">💰 القطة</button><button class="chip" data-act="shareSum">📣 أرسل الملخص</button>${!SHARED&&!t.shared?`<button class="chip" data-act="jump" data-id="memSec">👥 الأعضاء${(t.members||[]).length?' '+t.members.length:''}</button>`:''}</div>`}
 function prepCard(t){const c=prepCount(t);if(SHARED&&!CANED()){const me=SH.me,mine=prepMerge(prepRows(t)).filter(x=>x.who===me||x.who==='الكل');if(!c.meals&&!c.gear)return`<div class="sec" id="prepSec">الأكل والتجهيزات</div>${claimBox(t)}`;
   return`<div class="sec" id="prepSec">الأكل والتجهيزات</div>${mine.length?`<div class="hero" style="gap:6px"><p style="margin:0"><b>اللي عليك يا ${esc(me)}</b></p>${prepListHTML(mine,false)}<button class="btn sm" data-pa="shareList" data-w="${esc(me)}">📤 أرسل قائمتي</button></div>`:`<p class="note">ما عليك شي محدد للحين.</p>`}
   ${claimBox(t)}
@@ -1669,7 +1670,7 @@ function ownerShareUI(t){const mem=t.members||[],reqs=(t.requests||[]).slice().s
  return`<div class="sec" id="memSec">أعضاء الرحلة ${mem.length?'('+mem.length+')':''}</div>
  ${mem.map(m=>`<div class="row" style="justify-content:space-between;border:1px solid var(--line);border-radius:12px;padding:8px 12px"><span><b>${esc(m.name)}</b> <span class="note" dir="ltr">0${esc(m.phone)}</span></span><select data-mperm="${esc(m.id)}" style="min-height:36px;max-width:150px" aria-label="صلاحية ${esc(m.name)}"><option value="req" ${m.perm!=='edit'?'selected':''}>🕓 يحتاج موافقتي</option><option value="edit" ${m.perm==='edit'?'selected':''}>✏️ يعدّل مباشرة</option></select><button class="btn sm danger" data-act="rmMem" data-id="${esc(m.id)}" aria-label="حذف">✕</button></div>`).join('')}
  <div class="row" style="flex-wrap:nowrap;gap:6px"><input id="memName" placeholder="الاسم" style="flex:1;min-width:0;min-height:44px"><input id="memPhone" inputmode="tel" dir="ltr" placeholder="05xxxxxxxx" style="flex:1;min-width:0;min-height:44px"><button class="btn" data-act="addMem">+ أضف</button></div>
- ${mem.length?`<button class="btn pri" data-act="shareLink">📤 أرسل رابط الرحلة للأعضاء</button><p class="note" style="margin:0">الرابط قصير، وما ينفتح إلا برقم جوال واحد من الأعضاء. الرحلة مشفّرة، والعضو يشوف الرحلة وفياضها بس ويقدر يطلب تعديل.</p>`:'<p class="note" style="margin:0">أضف أعضاء بالاسم ورقم الجوال، وبعدها يطلع لك زر إرسال الرابط.</p>'}
+ ${mem.length?`<button class="btn pri" data-act="shareLink">📤 أرسل رابط الرحلة للأعضاء</button><button class="btn org" data-act="shareSum">📣 أرسل ملخص الرحلة (واتساب)</button><p class="note" style="margin:0">الرابط قصير، وما ينفتح إلا برقم جوال واحد من الأعضاء. الرحلة مشفّرة، والعضو يشوف الرحلة وفياضها بس ويقدر يطلب تعديل.</p>`:'<p class="note" style="margin:0">أضف أعضاء بالاسم ورقم الجوال، وبعدها يطلع لك زر إرسال الرابط.</p>'}
  ${t.share&&t.share.g?`<div class="sec">طلبات التعديل ${pend?`<span class="tag" style="background:#c2410c">${pend} جديد</span>`:''}</div>
  ${reqs.length?reqs.map(r=>{const af=t.stops[r.after];return`<div class="card" style="display:grid;gap:6px;text-align:start"><span class="t">${esc(r.from)} <span class="note">${new Date(r.at).toLocaleString('ar-SA-u-nu-latn',{dateStyle:'short',timeStyle:'short'})}</span></span>
   ${r.text?`<p style="margin:0">${esc(r.text)}</p>`:''}${r.pt?`<p class="note" style="margin:0">📍 يقترح إضافة نقطة${af?' بعد «'+esc(af.name)+'»':''} — <a href="https://www.google.com/maps?q=${r.pt[0]},${r.pt[1]}" target="_blank" rel="noopener" dir="ltr">${r.pt[0].toFixed(4)}, ${r.pt[1].toFixed(4)}</a></p>`:''}
@@ -1677,6 +1678,25 @@ function ownerShareUI(t){const mem=t.members||[],reqs=(t.requests||[]).slice().s
  <button class="btn sm ghost" data-act="pollReq">↻ تحقّق من طلبات جديدة</button>
  <details><summary class="note">🔔 إشعارات الطلبات على جوالك</summary><p class="note">ثبّت تطبيق <b>ntfy</b> المجاني من المتجر، وبعدين اضغط الزر تحت واشترك. كل ما طلب عضو تعديل يوصلك إشعار، والطلب نفسه يطلع لك هنا.</p>
  <a class="btn" href="ntfy://ntfy.sh/${esc(t.share.topic)}">اشترك في إشعارات هذي الرحلة</a><a class="note" href="${NTFY}/${esc(t.share.topic)}" target="_blank" rel="noopener">أو افتحها من المتصفح</a></details>`:''}`}
+const HYPE=['البر ينادي والربع جاهزين.. لا أحد يتأخر 🔥','الربيع طالع والجو يجنن.. شدّوا الحيل 🌿','القهوة على النار والفياض تنتظرنا ☕🏜️','رحلة ما تتعوّض.. جهّزوا أنفسكم وخلّوا الهموم في البيت 💪','يا هلا بالبر وأهله.. ونبيها طلعة تنذكر 🏕️','الطعوس تنادي والسوالف حول الدلة تحلى ✨'];
+async function tripSummaryText(t){const p=plan(t),n=p.days.length;try{const c=TW[t.id];if(!c||!c.h||c.k!==twKey(t)){if(c)c.at=0;await Promise.race([twLoad(t,p),new Promise(r=>setTimeout(r,6000))])}}catch(_){}
+ const s0=t.stops[0],tot=p.days.reduce((a,d)=>a+d.road+d.off,0),road=p.days.reduce((a,d)=>a+d.road,0),off=tot-road,g=(q)=>`${(+q.lat).toFixed(5)}, ${(+q.lng).toFixed(5)}`,ml=q=>`https://maps.google.com/?q=${(+q.lat).toFixed(5)},${(+q.lng).toFixed(5)}`;
+ const hype=HYPE[Math.floor(Math.random()*HYPE.length)];let x=`🏜️ *${t.name}*\n${hype}\n\n`;
+ x+=`🗓️ ${n>1?'من '+dayLbl(t,1,true)+' إلى '+dayLbl(t,n,true)+' ('+(n===2?'يومين':n+' أيام')+')':dayLbl(t,1,true)}\n`;
+ if(s0)x+=`🚙 *الانطلاق:* ${dayLbl(t,1,true)} الساعة ${fmt((p.rows[0]?p.rows[0].dep:toMin(t.start))%1440)} من «${s0.name}»\n📍 ${ml(s0)}\n`;
+ if(tot>0)x+=`🛣️ المسافة: ${Math.round(tot)} كم${off>1?' (إسفلت '+Math.round(road)+' · بر '+Math.round(off)+')':''}\n`;
+ const key=t.stops.map((s,i)=>({s,i})).filter(({s,i})=>i>0&&s.role!=='entry'&&(s.role==='night'||s.role==='lunch'||(+s.stay||0)>=20||i===t.stops.length-1));
+ if(key.length){x+=`\n📌 *أهم النقاط:*\n`;key.forEach(({s,i},k)=>{const r=p.rows[i],ic=s.role==='night'&&i<t.stops.length-1?'⛺':s.role==='lunch'?'🍽️':i===t.stops.length-1?'🏁':'📍';
+  x+=`${k+1}) ${ic} *${s.name}*${s.role==='night'&&i<t.stops.length-1?' — مبيت':s.role==='lunch'?' — غداء':''}\n   🕒 ${dayLbl(t,r.day,true)} · الوصول ${fmt(r.arr%1440)}${s.role==='night'&&i<t.stops.length-1?' · نمشي '+fmt(r.dep%1440)+' الصبح':''}\n   📍 ${g(s)}\n   ${ml(s)}\n`})}
+ const al=twAlerts(t,p),c=TW[t.id];
+ if(al.length){x+=`\n⚠️ *تنبيهات الطقس:*\n`;for(const a of al)for(const l of a.lines)x+=`${l.icon} ${a.s.name}: ${l.txt}\n   🕒 ${l.when}\n`}
+ else if(c&&c.h)x+=`\n✅ الطقس على مواقع الجلسات والمبيت ما فيه تنبيهات\n`;else if(c&&c.far)x+=`\n🌤️ توقعات الطقس تنزل قبل الرحلة بـ١٦ يوم\n`;
+ let url='';if(t.share&&t.share.g)url=location.origin+location.pathname+'?t='+t.share.g;else if(SHARED)url=location.href.split('#')[0];
+ x+=`\n${url?'📲 للتفاصيل (الوجبات، التجهيزات، القطة، الطقس بالساعة) ادخل التطبيق من هذا الرابط وسجّل برقم جوالك:\n'+url:'📲 التفاصيل كاملة في تطبيق دروب أبو خالد'}\n\nيلا نشوفكم 🤝`;return x}
+window.tripSummaryText=tripSummaryText;
+async function shareSummary(t,btn){if(btn){btn.disabled=true;btn.textContent='أجهّز الملخص…'}
+ try{if(!SHARED&&(t.members||[]).length&&syncTok()&&(!t.share||!t.share.g||shareBasis(t)!==t.share.h))await publishShare(t)}catch(_){}
+ const text=await tripSummaryText(t);if(btn){btn.disabled=false;btn.textContent='📣 أرسل ملخص الرحلة (واتساب)'}await shareText(text,t.name)}
 async function shareLink(t,btn){if(!syncTok()){toast('فعّل «المزامنة بين الأجهزة» أول — الرابط يعتمد عليها');go('backup');return}
  btn.disabled=true;btn.textContent='أجهّز الرابط…';const ok=await publishShare(t);btn.disabled=false;btn.textContent='📤 أرسل رابط الرحلة للأعضاء';if(!ok)return;
  const url=location.origin+location.pathname+'?t='+t.share.g,text=`رحلة «${t.name}» على دروب أبو خالد — افتح الرابط وادخل برقم جوالك:`;
