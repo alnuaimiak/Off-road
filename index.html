@@ -1003,6 +1003,7 @@ P.addEventListener('click',e=>{const b=e.target.closest('[data-act],[data-sa]');
  else if(a==='layout'){MLAY.pref=id;if(id==='both')mapMini(false);render();toast(id==='focus'?'الخريطة بتختفي لما تنزل في القائمة':'الخريطة والقائمة دائمًا مع بعض')}
  else if(a==='jump'){const e=document.getElementById(id);if(e)e.scrollIntoView({behavior:'smooth',block:'start'})}
  else if(a==='gaddMe'){gaddSend()}
+ else if(a==='shareMealsRO'){const t=tripById('shared');if(t)shareText(mealsText(t),'وجبات '+t.name)}
  else if(a==='gpx'){const t=tripById(S.id);dl(safeName(t.name)+'.gpx',tripGpx(t),'application/gpx+xml');toast('افتح الملف واختر Gaia GPS')}
  else if(a==='delTrip'){if(b.dataset.sure){D.trips=D.trips.filter(t=>t.id!==S.id);save();hist.length=0;go('trips',null,false);tripLayer.clearLayers()}else{b.dataset.sure=1;b.textContent='متأكد؟ اضغط مرة ثانية'}}
  else if(a==='setSt'){keep();S.form.status=id;render()}
@@ -1490,6 +1491,16 @@ function prepMerge(rows){const m=new Map();for(const r of rows){const k=r.who+'|
 function prepMergeAll(rows){const m=new Map();for(const r of rows){const k=r.c+'|'+nrm(r.it.n);let x=m.get(k);if(!x){x={n:r.it.n.trim(),c:r.c,q:[],for:[],refs:[],by:{},all:true};m.set(k,x)}const q=(r.it.q||'').trim();if(q)x.q.push(q);(x.by[r.who]=x.by[r.who]||[]).push(q||'✓');if(r.for&&!x.for.includes(r.for))x.for.push(r.for);x.refs.push(r.it)}
  return[...m.values()].map(x=>{const ws=Object.keys(x.by);x.who=ws.length===1?ws[0]:'*';x.ws=ws;return x})}
 function prepCount(t){const rows=prepRows(t);return{meals:(t.meals||[]).length,gear:(t.gear||[]).filter(g=>(g.n||'').trim()).length,items:rows.length,done:rows.filter(r=>r.it.ok).length}}
+function mealsText(t,only){const p=plan(t),days=p.days.length;const ms=mealsSorted(t).filter(m=>(m.name||m.when)&&(!only||m.id===only));if(!ms.length)return'';
+ let s=only?'':`🍽️ وجبات رحلة «${t.name}»\n`;let lastD=0;
+ for(const m of ms){const d=mealDay(t,m,p),st=mealStop(t,m);if(!only&&d!==lastD){s+=`\n📅 ${dayLbl(t,d)}\n`;lastD=d}
+  s+=`${only?'🍽️ ':'• '}${m.when||'وجبة'}${m.name?' — '+m.name:''}${only&&days>1?' · '+dayLbl(t,d,true):''}\n`;
+  if(st)s+=`   📍 ${st.s.name}${p.rows[st.i]?' · '+fmt(p.rows[st.i].arr%1440):''}\n`;
+  if(m.who||m.n)s+=`   ${m.who?'👤 على '+m.who:''}${m.who&&m.n?' · ':''}${m.n?'👥 '+m.n+' أشخاص':''}\n`;
+  const its=(m.items||[]).filter(i=>(i.n||'').trim());if(its.length)s+=`   🧺 ${its.map(i=>i.n.trim()+(i.q?' '+i.q:'')+(i.who&&i.who!==m.who?' ('+i.who+')':'')).join('، ')}\n`}
+ return s.trim()+(only?'':'\n\n— من تطبيق دروب أبو خالد')}
+async function shareText(text,title,okMsg){if(!text){toast('ما فيه وجبات للمشاركة');return}if(navigator.share){try{await navigator.share({title,text});return}catch(er){if(er&&er.name==='AbortError')return}}
+ location.href='https://wa.me/?text='+encodeURIComponent(text)}
 function prepText(t,who){const L2=prepMerge(prepRows(t)).filter(x=>!who||x.who===who||x.who==='الكل');const by={};for(const x of L2)(by[x.who||'بدون مسؤول']=by[x.who||'بدون مسؤول']||[]).push(x);
  let s=`🧺 تجهيزات رحلة «${t.name}»${t.date?' — '+t.date:''}\n`;
  for(const [w,arr] of Object.entries(by)){s+=`\n👤 ${w}:\n`;for(const [k,v] of Object.entries(CAT)){const a=arr.filter(x=>x.c===k);if(a.length)s+=`${v[1]} ${v[0]}: ${a.map(x=>(x.refs.every(r=>r.ok)?'✅ ':'')+x.n+(x.q.length?' ('+x.q.join(' + ')+')':'')).join('، ')}\n`}}
@@ -1548,6 +1559,7 @@ function claimBox(t){const me=SH.me,days=plan(t).days.length,ms=mealsSorted(t),g
  const gearH=gs.map(g=>`<div class="pli" style="justify-content:space-between"><span class="pn">🎒 <b>${esc(g.n)}</b>${g.q?' <span class="note">'+esc(g.q)+'</span>':''}</span>${g.who&&g.who!==me?btn('g',g,false,g.who):btn('g',g,g.who===me)}</div>`).join('');
  return`<div class="hero" style="gap:8px"><p style="margin:0"><b>اختر وش تتكفل فيه</b> <span class="note">اضغط «🙋 عليّ» على الوجبة كاملة أو على أي غرض منها — يوصل لصاحب الرحلة وللأعضاء</span></p>
  ${mealH}${gearH}${!ms.length&&!gs.length?'<p class="note">ما فيه وجبات أو تجهيزات محددة للحين.</p>':''}
+ ${(t.meals||[]).length?'<button class="btn sm" data-act="shareMealsRO">📤 شارك الوجبات (واتساب)</button>':''}
  <div class="pit"><input id="gaN" placeholder="+ غرض بجيبه أنا (مثال: دلة)"><input id="gaQ" placeholder="العدد" class="pq"><button class="btn sm org" data-act="gaddMe">أضف</button></div></div>`}
 async function claimSend(tp,oid){const t=tripById('shared');if(!t)return;const L2=tp==='g'?(t.gear||[]):tp==='i'?(t.meals||[]).flatMap(m=>m.items||[]):(t.meals||[]);const o=L2.find(x=>x.id===oid);if(!o)return;const who=o.who===SH.me?'':SH.me;
  const q={k:'claim',id:uid(),from:SH.me,at:Date.now(),t:tp,oid,who,nm:tp==='m'?(o.name||o.when||'وجبة'):o.n};claimApply(t,q);render();
@@ -1559,8 +1571,8 @@ function prepListHTML(list,showWho,check,t){return Object.entries(CAT).map(([k,v
 function vPrep(){const t=tripById(S.id);if(!t){back();return}t.meals=t.meals||[];t.gear=t.gear||[];const tab=S.prepTab||'meals',days=plan(t).days.length;head('الوجبات والتجهيزات',t.name,true);
  const tabs=`<div class="seg"><button data-pa="tab" data-v="meals" aria-pressed="${tab==='meals'}">🍽️ الوجبات</button><button data-pa="tab" data-v="gear" aria-pressed="${tab==='gear'}">⛺ التجهيزات</button><button data-pa="tab" data-v="list" aria-pressed="${tab==='list'}">🧺 القائمة</button></div>`;
  let body='';
- if(tab==='meals'){const pl=plan(t);body=`${mealsSorted(t).map(m=>`<div class="stop pm" data-m="${esc(m.id)}">
-  <div class="row" style="flex-wrap:nowrap;gap:6px"><select data-pk="when" aria-label="الوجبة">${WHEN.map(w=>`<option ${w===m.when?'selected':''}>${w}</option>`).join('')}</select><select data-pk="stop" aria-label="المحطة" style="min-width:0;flex:1"><option value="">بدون محطة</option>${t.stops.map((s,i)=>`<option value="${esc(s.id)}" ${m.stop===s.id?'selected':''}>📍 ${i+1}. ${esc(s.name)}</option>`).join('')}</select>${days>1&&!mealStop(t,m)?`<select data-pk="day" aria-label="اليوم">${Array.from({length:days},(_,i)=>`<option value="${i+1}" ${(m.day||1)==i+1?'selected':''}>${dayLbl(t,i+1)}</option>`).join('')}</select>`:days>1?`<span class="note">${dayLbl(t,mealDay(t,m,pl),true)}</span>`:''}<button class="btn sm danger" data-pa="rmMeal" aria-label="حذف الوجبة">✕</button></div>
+ if(tab==='meals'){const pl=plan(t);body=`${(t.meals||[]).length?'<button class="btn org" data-pa="shareMeals">📤 شارك الوجبات (واتساب)</button>':''}${mealsSorted(t).map(m=>`<div class="stop pm" data-m="${esc(m.id)}">
+  <div class="row" style="flex-wrap:nowrap;gap:6px"><select data-pk="when" aria-label="الوجبة">${WHEN.map(w=>`<option ${w===m.when?'selected':''}>${w}</option>`).join('')}</select><select data-pk="stop" aria-label="المحطة" style="min-width:0;flex:1"><option value="">بدون محطة</option>${t.stops.map((s,i)=>`<option value="${esc(s.id)}" ${m.stop===s.id?'selected':''}>📍 ${i+1}. ${esc(s.name)}</option>`).join('')}</select>${days>1&&!mealStop(t,m)?`<select data-pk="day" aria-label="اليوم">${Array.from({length:days},(_,i)=>`<option value="${i+1}" ${(m.day||1)==i+1?'selected':''}>${dayLbl(t,i+1)}</option>`).join('')}</select>`:days>1?`<span class="note">${dayLbl(t,mealDay(t,m,pl),true)}</span>`:''}<button class="btn sm ghost" data-pa="shareMeal" aria-label="شارك الوجبة">📤</button><button class="btn sm danger" data-pa="rmMeal" aria-label="حذف الوجبة">✕</button></div>
   <input class="nm" data-pk="name" value="${esc(m.name||'')}" placeholder="وش الطبخة؟ مثال: كبسة لحم">
   <div class="row" style="flex-wrap:nowrap;gap:6px">${whoSel(t,m.who,'data-pk="who" style="flex:2;min-width:0"')}<label class="note" style="display:flex;align-items:center;gap:4px;flex:1;min-width:0"><input type="number" min="0" data-pk="n" value="${m.n||''}" placeholder="—" style="width:56px"> شخص</label></div>
   <div class="pitems">${(m.items||[]).map(it=>`<div class="pit" data-i="${esc(it.id)}"><input data-pk="n" value="${esc(it.n||'')}" placeholder="المكوّن"><input data-pk="q" value="${esc(it.q||'')}" placeholder="الكمية" class="pq">${catSel(it,'data-pk="c"')}${whoSel(t,it.who||'','data-pk="who" class="pw" title="اتركه فاضي = نفس مسؤول الوجبة"').replace('مين يتكفل؟','👤 '+(m.who?esc(m.who):'—'))}<button class="btn sm ghost" data-pa="rmItem" aria-label="حذف">✕</button></div>`).join('')}</div>
@@ -1588,6 +1600,8 @@ function prepAdd(t,el){const a=el.dataset.pa||el.dataset.enter;
  else if(a==='addGear'){const n=el.dataset.v||($('#ngN').value||'').trim();if(!n){$('#ngN').focus();return}const who=el.dataset.v?'':($('#ngW').value||'');S.prepLastWho=who;t.gear.push({id:uid(),n,q:el.dataset.v?'':($('#ngQ').value||'').trim(),who});save();vPrep();if(!el.dataset.v){const f=$('#ngN');if(f)f.focus()}}}
 P.addEventListener('click',async e=>{const b=e.target.closest('[data-pa]');if(!b)return;const a=b.dataset.pa,t=tripById(S.id);if(!t)return;
  if(a==='open'){S.prepTab=S.prepTab||'meals';go('prep',t.id);return}
+ if(a==='shareMeals'){await shareText(mealsText(t),'وجبات '+t.name);return}
+ if(a==='shareMeal'){const id=b.closest('[data-m]').dataset.m;await shareText(mealsText(t,id),'وجبة');return}
  if(a==='shareList'){const text=prepText(t,b.dataset.w||'');if(navigator.share){try{await navigator.share({title:'تجهيزات '+t.name,text});return}catch(er){if(er&&er.name==='AbortError')return}}
   try{await navigator.clipboard.writeText(text);toast('نسخت القائمة — الصقها في واتساب')}catch(_){location.href='https://wa.me/?text='+encodeURIComponent(text)}return}
  if(SHARED&&!CANED())return;t.meals=t.meals||[];t.gear=t.gear||[];
