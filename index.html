@@ -44,6 +44,7 @@ h1,h2,h3{margin:0;line-height:1.15}
 #app{display:grid;height:100dvh;grid-template-columns:420px minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto}
 #side{grid-row:1;grid-column:1;display:flex;flex-direction:column;background:var(--bg);border-inline-end:1px solid var(--line);min-height:0}
 #mapBox{grid-row:1/3;grid-column:2;position:relative}
+#mapPeek{display:none;position:absolute;inset:0;z-index:900;align-items:center;justify-content:center;gap:8px;background:linear-gradient(transparent,rgba(0,0,0,.35));border:0;color:#fff;font:inherit;font-weight:700;font-size:15px;text-shadow:0 1px 3px #000;cursor:pointer}
 #map{position:absolute;inset:0;background:light-dark(#e9dcc0,#2a2219)}
 .demo{position:absolute;z-index:600;bottom:12px;inset-inline-end:12px;background:var(--card);color:var(--mute);border-radius:10px;padding:6px 10px;font-size:12.5px;box-shadow:0 2px 8px rgba(0,0,0,.2);display:none}.demo.on{display:block}
 body.shared nav{display:none!important}
@@ -100,6 +101,7 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
 .kit{display:grid;gap:6px}.kgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.kgrid>div{display:grid;gap:2px;text-align:center;padding:6px;border-radius:10px;background:color-mix(in srgb,#e19f4c 8%,transparent)}.kgrid .pos,.kb.pos{color:#2f8a3e}.kgrid .neg{color:#c2410c}.krow input[type=checkbox]{width:22px;height:22px;flex:none;accent-color:#2f8a3e}.krow.done{opacity:.6}.krow{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:10px}.krow>b{flex:1;min-width:0}.krow.me{background:color-mix(in srgb,#e19f4c 14%,transparent)}.kb{font-weight:700;font-size:13.5px}.kb.pos{color:#2f8a3e}.kb.neg{color:#c2410c}.ktr{padding:6px 10px;border-radius:10px;background:var(--card);border:1px solid var(--line);font-size:14px}.ktr.me{border-color:#e19f4c}
 .wxd{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:6px 2px;display:grid;gap:2px;cursor:pointer}.wxd.on{border-color:#e19f4c;box-shadow:0 0 0 2px #e19f4c inset}.wxh{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--card);margin-top:6px}.wxhh{display:flex;justify-content:space-between;align-items:center;padding:6px 10px;font-weight:700;background:color-mix(in srgb,#e19f4c 12%,transparent)}.wxhr{display:grid;grid-template-columns:52px 26px 1fr 1.5fr 1fr;gap:4px;align-items:center;padding:6px 8px;border-top:1px solid var(--line);font-size:13px}.wxhr small{color:var(--mute);font-size:11px}.wxhr.wxhead{font-size:11.5px;color:var(--mute);font-weight:700}.wxhr.now{background:color-mix(in srgb,#2f8a3e 12%,transparent)}.wxhr.windy{background:color-mix(in srgb,#ea580c 13%,transparent)}
 .rteH{width:22px;height:22px;margin:2px;border-radius:50%;background:#fff;border:4px solid #c2410c;box-shadow:0 1px 4px rgba(0,0,0,.5)}.rteG{width:16px;height:16px;margin:5px;border-radius:50%;background:rgba(255,255,255,.75);border:2px solid #c2410c;box-shadow:0 1px 3px rgba(0,0,0,.4)}
+.wxal{border:1.5px solid var(--rc);border-inline-start-width:6px;border-radius:12px;padding:8px 10px;background:color-mix(in srgb,var(--rc) 9%,var(--card));display:grid;gap:6px}.wxah{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:baseline}.wxah small{color:var(--mute)}.wxal-l{display:grid;grid-template-columns:24px 1fr;gap:6px;align-items:start}.wxal-l small{color:var(--mute)}
 .kpin{width:30px;height:30px;border-radius:50%;background:#fff8ec;border:2.5px solid #7c5a2e;display:grid;place-items:center;font-size:16px;box-shadow:0 1px 5px rgba(0,0,0,.45)}.kpin.sel{transform:scale(1.25);border-color:#e19f4c}
 .pitems{display:grid;gap:6px}.smeals{display:grid;gap:6px}.smeals .pit input{min-height:38px}.smeals .pit .pw{flex:1}.pm{gap:8px}.pg{border:1px solid var(--line);border-radius:12px;padding:6px;background:var(--card)}
 .pcat{display:grid;gap:4px}.pch{font-weight:700;font-size:14.5px;margin-top:6px}.pli{display:flex;align-items:center;gap:10px;padding:8px 10px;border:1px solid var(--line);border-radius:12px;background:var(--card)}.pli input{width:22px;height:22px;flex:none;accent-color:#e19f4c}.pli .pn{flex:1;min-width:0}.pli.ok .pn b{text-decoration:line-through;opacity:.55}.pdot{color:#e19f4c;font-weight:700}
@@ -176,6 +178,7 @@ a{color:var(--blue)}
  #mapBox{grid-row:1;grid-column:1}#side{grid-row:2;grid-column:1;border:0;border-top:1px solid var(--line)}
  nav{grid-row:3}#panel{padding-bottom:24px}#head{padding:10px 14px 8px}#head h1{font-size:21px}
  #app.full{grid-template-rows:minmax(0,1fr) 0 auto}#app.full #side{display:none}
+ #app.mini{grid-template-rows:58px minmax(0,1fr) auto}#app.mini #mapBox>*:not(#map):not(#mapPeek){display:none!important}#app.mini #mapPeek{display:flex}
  #radarBar{bottom:12px}
 }
 button.listHead{display:flex;width:100%;justify-content:space-between;align-items:center;gap:8px;padding:14px 16px;border:1px solid var(--line);border-radius:16px;background:var(--card);font:inherit;font-size:16px;cursor:pointer;text-align:start;color:inherit}
@@ -195,7 +198,7 @@ button.listHead .chev{font-size:18px;opacity:.7}
     <div id="head"><button id="back" aria-label="رجوع">→</button><img id="logo" src="logo-112.png" alt="شعار دروب أبو خالد"><div style="flex:1"><h1 id="title">دروب أبو خالد</h1><div class="sub" id="subtitle">فياض الربيع، الطقس، ورحلاتك</div></div></div>
     <div id="panel"></div>
   </section>
-  <div id="mapBox">
+  <div id="mapBox"><button id="mapPeek" aria-label="اعرض الخريطة">🗺️ اضغط لعرض الخريطة</button>
     <div id="map" dir="ltr"></div>
     <div class="fab">
       <button id="bLayers" aria-label="نوع الخريطة" title="نوع الخريطة"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3 2 8l10 5 10-5-10-5Z"/><path d="m2 13 10 5 10-5"/></svg></button>
@@ -551,7 +554,9 @@ $('#offMenu').onclick=e=>{e.stopPropagation();$('#layers').classList.remove('on'
 $('#lyMenu').onclick=e=>{e.stopPropagation();$('#layers').classList.remove('on');go('layers')};
 $('#layers').onclick=e=>{const o=e.target.closest('[data-ov]');if(o){setOv(o.dataset.ov,!OV.on[o.dataset.ov]);return}const b=e.target.closest('[data-base]');if(b){setBase(b.dataset.base);$('#layers').classList.remove('on')}};
 document.addEventListener('click',e=>{if(!e.target.closest('#layers,#bLayers'))$('#layers').classList.remove('on')});
-$('#bFull').onclick=()=>{$('#app').classList.toggle('full');setTimeout(()=>map.invalidateSize(),60)};
+$('#mapPeek').onclick=()=>mapMini(false);
+$('#panel').addEventListener('scroll',()=>{const st=$('#panel').scrollTop;if(st>MLAY.base+60)mapMini(true);else if(st<MLAY.base-20)MLAY.base=st},{passive:true});
+$('#bFull').onclick=()=>{$('#app').classList.remove('mini');$('#app').classList.toggle('full');setTimeout(()=>map.invalidateSize(),60)};
 function locate(cb){if(!navigator.geolocation){toast('تحديد الموقع غير متاح');return}toast('جاري تحديد موقعك…');
  navigator.geolocation.getCurrentPosition(p=>{const ll=[p.coords.latitude,p.coords.longitude];if(meMarker)map.removeLayer(meMarker);
   meMarker=L.circleMarker(ll,{radius:8,color:'#fff',weight:3,fillColor:'#1f6fb2',fillOpacity:1}).addTo(map);cb?cb({lat:ll[0],lng:ll[1]}):map.setView(ll,Math.max(map.getZoom(),11))},
@@ -643,14 +648,17 @@ function rteHandles(t,i){const s=t.stops[i],a=t.stops[i-1],arr=rteArr(s),C=[a,..
 /* ================= state & navigation ================= */
 const S={tab:'sites',view:'sites',id:null,filter:'all',q:'',mode:null,arg:null,form:{}};
 const hist=[];
-function go(view,id=null,push=true){if(view!=='site'||id!==S.id)qClose();if(push)hist.push([S.view,S.id]);S.view=view;S.id=id;render();drawSites();drawTrip();$('#panel').scrollTop=0}
+var MLAY={get pref(){try{return localStorage.getItem('barr.layout')||'focus'}catch(_){return'focus'}},set pref(v){try{localStorage.setItem('barr.layout',v)}catch(_){}},base:0};
+const isMob=()=>matchMedia('(max-width:860px)').matches;
+function mapMini(on){const a=$('#app');if(!a||a.classList.contains('full'))return;if(on&&(MLAY.pref!=='focus'||!isMob()||S.mode))return;if(a.classList.contains('mini')===!!on)return;a.classList.toggle('mini',!!on);if(!on)MLAY.base=$('#panel').scrollTop;setTimeout(()=>map.invalidateSize(),80)}
+function go(view,id=null,push=true){if(view!=='site'||id!==S.id)qClose();if(push)hist.push([S.view,S.id]);S.view=view;S.id=id;render();drawSites();drawTrip();$('#panel').scrollTop=0;MLAY.base=0}
 function back(){qClose();if(SHARED&&S.view==='trip'){hist.length=0;return}const h=hist.pop();if(h){S.view=h[0];S.id=h[1]}else{S.view=S.tab}render();drawSites();drawTrip()}
 $('#back').onclick=back;
 function tab(t){qClose();S.tab=t;hist.length=0;document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-current',b.dataset.tab===t));
  if(t==='add'){S.form={status:'spring',date:today()}}go(t,null,false);if(t==='weather')loadWeather()}
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{if(S.mode)setMode(null);const ap=$('#app');if(ap.classList.contains('full')){ap.classList.remove('full');setTimeout(()=>map.invalidateSize(),60)}tab(b.dataset.tab)});
 
-function setMode(m,arg=null){S.mode=m;S.arg=arg;const txt={pick:'اضغط على مكان الروضة في الخريطة',addStop:'اضغط على الخريطة أو على روضة لإضافتها للرحلة',draw:'ارسم الطريق البرّي: اضغط على الخريطة بالترتيب',move:'اضغط على المكان الصحيح للروضة',moveStop:'اضغط على المكان الجديد للنقطة',rte:'ارسم الطريق اليدوي: اضغط على الخريطة تضيف نقاط بالترتيب · اسحب النقطة تعدّلها · اضغط عليها تحذفها',rteS:'اضغط على المسار من النقطة اللي تبي تبدأ منها الطريق اليدوي (مثل مدخل الروضة)'}[m];
+function setMode(m,arg=null){S.mode=m;S.arg=arg;if(m)mapMini(false);const txt={pick:'اضغط على مكان الروضة في الخريطة',addStop:'اضغط على الخريطة أو على روضة لإضافتها للرحلة',draw:'ارسم الطريق البرّي: اضغط على الخريطة بالترتيب',move:'اضغط على المكان الصحيح للروضة',moveStop:'اضغط على المكان الجديد للنقطة',rte:'ارسم الطريق اليدوي: اضغط على الخريطة تضيف نقاط بالترتيب · اسحب النقطة تعدّلها · اضغط عليها تحذفها',rteS:'اضغط على المسار من النقطة اللي تبي تبدأ منها الطريق اليدوي (مثل مدخل الروضة)'}[m];
  $('#banner').classList.toggle('on',!!m);$('#bText').textContent=txt||'';$('#bUndo').style.display=(m==='draw'||m==='addStop'||m==='rte')?'':'none';if(m==='rte'||m==='draw')RH=[];
  $('#map').style.cursor=m?'crosshair':'';if(m&&isMobile()&&$('#app').classList.contains('full')===false){$('#app').classList.add('full');setTimeout(()=>map.invalidateSize(),60)}
  if(!m&&isMobile()){$('#app').classList.remove('full');setTimeout(()=>map.invalidateSize(),60)}drawTrip()}
@@ -795,7 +803,8 @@ function vSites(){head('دروب أبو خالد','فياض الربيع، ال�
  <button class="btn pri" data-act="tab" data-id="add">+ أضف روضة أو تغطية</button>
  <button class="btn ghost" data-act="go" data-id="layers">طبقات إضافية: محطات المياه والبنزين</button>
  <button class="btn ghost" data-act="go" data-id="offline">حفظ الخرائط بدون إنترنت</button>
- <button class="btn ghost" data-act="go" data-id="backup">المزامنة بين الأجهزة والنسخ الاحتياطي</button>`;
+ <button class="btn ghost" data-act="go" data-id="backup">المزامنة بين الأجهزة والنسخ الاحتياطي</button>
+ <div class="f" style="display:grid;gap:6px"><span class="note">عرض الخريطة بالجوال</span><div class="seg"><button data-act="layout" data-id="focus" aria-pressed="${MLAY.pref==='focus'}">تختفي لما أتصفح</button><button data-act="layout" data-id="both" aria-pressed="${MLAY.pref==='both'}">الاثنين دائمًا</button></div><span class="note">${MLAY.pref==='focus'?'إذا نزلت في القائمة تصغر الخريطة لشريط فوق — اضغطه وترجع.':'الخريطة والقائمة ظاهرين مع بعض دائمًا.'}</span></div>`;
  const qi=$('#q');qi.oninput=()=>{S.q=qi.value;const pos=qi.selectionStart;vSites();const n=$('#q');n.focus();n.setSelectionRange(pos,pos)};
  if(!WX.tried)loadWeather()}
 
@@ -990,6 +999,7 @@ P.addEventListener('click',e=>{const b=e.target.closest('[data-act],[data-sa]');
  else if(a==='shLogin'){shLogin(b)}
  else if(a==='sendReq'){sendReq(b)}
  else if(a==='claim'){claimSend(b.dataset.t,id)}
+ else if(a==='layout'){MLAY.pref=id;if(id==='both')mapMini(false);render();toast(id==='focus'?'الخريطة بتختفي لما تنزل في القائمة':'الخريطة والقائمة دائمًا مع بعض')}
  else if(a==='jump'){const e=document.getElementById(id);if(e)e.scrollIntoView({behavior:'smooth',block:'start'})}
  else if(a==='gaddMe'){gaddSend()}
  else if(a==='gpx'){const t=tripById(S.id);dl(safeName(t.name)+'.gpx',tripGpx(t),'application/gpx+xml');toast('افتح الملف واختر Gaia GPS')}
@@ -1488,19 +1498,32 @@ async function twLoad(t,p){const k=twKey(t),c=TW[t.id];if(c&&c.k===k&&(c.busy||D
 function twStats(t,p){const c=TW[t.id];if(!c||!c.h)return null;const W=twWin(t,p);return t.stops.map((s,i)=>{const w=W[i],H=c.h[c.idx[i]];if(!w||!H)return null;const base=new Date(t.date+'T00:00:00').getTime();const o={tmin:99,tmax:-99,fmin:99,wind:0,gust:0,rain:0,prob:0,code:0,n:0,cold:null,windAt:null};
   for(let k=0;k<H.time.length;k++){const m=(new Date(H.time[k]+':00').getTime()-base)/6e4;if(m<Math.floor(w.a/60)*60||m>w.b)continue;o.n++;const T=H.temperature_2m[k],F=H.apparent_temperature[k],Wd=H.wind_speed_10m[k],G=H.wind_gusts_10m[k];
    if(T<o.tmin){o.tmin=T;o.cold=m}if(T>o.tmax)o.tmax=T;if(F<o.fmin)o.fmin=F;if(Wd>o.wind){o.wind=Wd;o.windAt=m}if(G>o.gust)o.gust=G;o.rain+=H.precipitation[k]||0;o.prob=Math.max(o.prob,H.precipitation_probability[k]||0);o.code=Math.max(o.code,H.weather_code[k]||0)}return o.n?o:null})}
-function twAlerts(t,st){const out=[];const hm=m=>{const d=Math.floor(m/1440)+1;return dayLbl(t,d,true)+' '+fmt(m%1440)};st.forEach((o,i)=>{if(!o)return;const s=t.stops[i],n='«'+s.name+'»';
-  if(o.gust>=55||o.wind>=40)out.push(['🌪️',`رياح قوية في ${n}: ${Math.round(o.wind)} كم/س وهبات ${Math.round(o.gust)} — غبار محتمل، ثبّت الخيام وانتبه للرؤية`,2]);else if(o.gust>=40||o.wind>=28)out.push(['💨',`رياح نشطة في ${n} (${Math.round(o.wind)} كم/س، هبات ${Math.round(o.gust)}) حوالي ${hm(o.windAt)}`,1]);
-  if(o.tmin<=2||o.fmin<=0)out.push(['🥶',`برد شديد في ${n}: تنزل لـ ${Math.round(o.tmin)}° (الإحساس ${Math.round(o.fmin)}°) حوالي ${hm(o.cold)} — جهّز دفايات وفرش ثقيلة`,2]);else if(o.tmin<=7||o.fmin<=4)out.push(['🧥',`برودة في ${n}: ${Math.round(o.tmin)}° (الإحساس ${Math.round(o.fmin)}°) — خذ ملابس شتوية`,1]);
-  if(o.tmax>=42)out.push(['🔥',`حر شديد في ${n}: ${Math.round(o.tmax)}° — ماء كافي وتجنب الظهر`,2]);
-  if(o.code>=95)out.push(['⛈️',`عواصف رعدية متوقعة في ${n} — ابتعد عن بطون الأودية والشعبان`,2]);else if(o.rain>=3||o.prob>=60)out.push(['🌧️',`مطر متوقع في ${n} (${o.rain.toFixed(1)} مم، احتمال ${o.prob}٪) — انتبه للسيول والتغريز`,o.rain>=10?2:1])});return out}
+function twEligible(t,i){const s=t.stops[i];if(!i||s.role==='entry')return false;return s.role==='night'||s.role==='lunch'||(+s.stay||0)>=20}
+function twTime(t,m){const d=Math.floor(m/1440)+1;return{d,l:dayLbl(t,d,true),h:fmt(((m%1440)+1440)%1440)}}
+function twRange(t,a,b){const A=twTime(t,a),B=twTime(t,b);return A.d===B.d?`${A.l} من ${A.h} إلى ${B.h}`:`من ${A.l} ${A.h} إلى ${B.l} ${B.h}`}
+function twAlerts(t,p){const c=TW[t.id];if(!c||!c.h)return[];p=p&&p.rows?p:plan(t);const W=twWin(t,p),base=new Date(t.date+'T00:00:00').getTime(),out=[];
+ t.stops.forEach((s,i)=>{if(!twEligible(t,i)||!W[i])return;const H=c.h[c.idx[i]];if(!H)return;const w=W[i],hrs=[];
+  for(let k=0;k<H.time.length;k++){const m=(new Date(H.time[k]+':00').getTime()-base)/6e4;if(m<Math.floor(w.a/60)*60||m>w.b)continue;hrs.push({m,T:H.temperature_2m[k],F:H.apparent_temperature[k],W:H.wind_speed_10m[k],G:H.wind_gusts_10m[k],P:H.precipitation[k]||0,PP:H.precipitation_probability[k]||0,C:H.weather_code[k]||0})}
+  if(!hrs.length)return;const lines=[];
+  const add=(icon,lvl,test,txt)=>{const mm=hrs.filter(test);if(!mm.length)return;const a=mm[0].m,b=mm[mm.length-1].m+60,all=mm.length>=hrs.length*.85;lines.push({icon,lvl,txt:txt(mm),when:all?'طوال وجودك هناك':twRange(t,a,b)})};
+  const mx=(mm,k)=>Math.round(Math.max(...mm.map(x=>x[k]))),mn=(mm,k)=>Math.round(Math.min(...mm.map(x=>x[k])));
+  add('🌪️',2,x=>x.G>=55||x.W>=40,mm=>`رياح قوية ${mx(mm,'W')} كم/س وهبات ${mx(mm,'G')} — غبار محتمل، ثبّت الخيام`);
+  add('💨',1,x=>(x.G>=40||x.W>=28)&&!(x.G>=55||x.W>=40),mm=>`رياح نشطة ${mx(mm,'W')} كم/س (هبات ${mx(mm,'G')})`);
+  add('🥶',2,x=>x.T<=2||x.F<=0,mm=>`برد شديد: تنزل لـ ${mn(mm,'T')}° (الإحساس ${mn(mm,'F')}°) — دفايات وفرش ثقيلة`);
+  add('🧥',1,x=>(x.T<=7||x.F<=4)&&!(x.T<=2||x.F<=0),mm=>`برودة: ${mn(mm,'T')}° (الإحساس ${mn(mm,'F')}°) — ملابس شتوية`);
+  add('🔥',2,x=>x.T>=42,mm=>`حر شديد ${mx(mm,'T')}° — ماء كافي وتجنب الظهر`);
+  add('⛈️',2,x=>x.C>=95,mm=>`عواصف رعدية — ابتعد عن بطون الأودية والشعبان`);
+  add('🌧️',1,x=>x.C<95&&(x.P>=0.3||x.PP>=60),mm=>`مطر ${mm.reduce((a,x)=>a+x.P,0).toFixed(1)} مم (احتمال ${mx(mm,'PP')}٪) — انتبه للسيول والتغريز`);
+  if(lines.length)out.push({i,s,lvl:Math.max(...lines.map(l=>l.lvl)),lines,stay:twRange(t,Math.max(w.a,hrs[0].m),w.b),role:s.role==='night'&&i<t.stops.length-1?'⛺ مبيت':s.role==='lunch'?'🍽️ غداء':'📍 جلسة'})});
+ return out}
 function tripWxCard(t,p){if(!t.date||!t.stops.length)return'';twLoad(t,p);const c=TW[t.id];let body;
  if(!c||c.busy)body='<p class="note">أجيب توقعات الطقس لمحطات الرحلة…</p>';else if(c.far)body=`<p class="note">التوقعات الدقيقة تتوفر قبل الرحلة بـ١٦ يوم — ارجع بعد ${c.far} يوم تقريبًا.</p>`;else if(c.past)body='<p class="note">الرحلة انتهت.</p>';else if(c.err)body='<p class="note">ما قدرت أجيب الطقس الحين — تأكد من الإنترنت.</p>';
- else{const st=twStats(t,p)||[],al=twAlerts(t,st).sort((a,b)=>b[2]-a[2]);const W=twWin(t,p);
-  body=`${al.length?`<div style="display:grid;gap:6px">${al.map(a=>`<div class="resb" style="--rc:${a[2]>1?'#c2410c':'#d08a1f'};cursor:default"><span>${a[0]} ${esc(a[1])}</span></div>`).join('')}</div>`:'<p class="note" style="color:#2f8a3e">✓ ما فيه تنبيهات طقس على محطات الرحلة</p>'}
+ else{const st=twStats(t,p)||[],al=twAlerts(t,p);const W=twWin(t,p);
+  body=`${al.length?`<div style="display:grid;gap:8px">${al.map(a=>`<div class="wxal" style="--rc:${a.lvl>1?'#c2410c':'#d08a1f'}"><div class="wxah"><b>${a.role} · ${esc(a.s.name)}</b><small>${esc(a.stay)}</small></div>${a.lines.map(l=>`<div class="wxal-l"><span>${l.icon}</span><span><b>${esc(l.txt)}</b><br><small>🕒 ${esc(l.when)}</small></span></div>`).join('')}</div>`).join('')}</div>`:'<p class="note" style="color:#2f8a3e">✓ ما فيه تنبيهات طقس على مواقع الجلسات والمبيت</p>'}
   ${p.days.map(d=>{const ix=t.stops.map((s,i)=>i).filter(i=>p.rows[i]&&p.rows[i].day===d.day&&st[i]);if(!ix.length)return'';return`<div class="pch">${esc(dayLbl(t,d.day))}</div>${ix.map(i=>{const o=st[i],s=t.stops[i];return`<div class="wxhr" style="grid-template-columns:26px 1fr auto;border:1px solid var(--line);border-radius:10px;background:var(--card)"><span style="font-size:18px">${WXC(o.code)}</span><span><b>${esc(s.name)}</b> <small>${fmt(p.rows[i].arr%1440)}${W[i].night?' · المبيت':''}</small><br><small>💨 ${Math.round(o.wind)} كم/س${o.gust>=30?' (هبات '+Math.round(o.gust)+')':''}${o.rain>=0.2?' · 🌧️ '+o.rain.toFixed(1)+' مم':o.prob>=30?' · 🌧️ '+o.prob+'٪':''}</small></span><b style="white-space:nowrap">${Math.round(o.tmin)}°–${Math.round(o.tmax)}°</b></div>`}).join('')}`}).join('')}
   <p class="note">لكل محطة: من وقت وصولك لين تمشي (وللمبيت لين الصبح). المصدر Open-Meteo · ${fmt(new Date(c.at).getHours()*60+new Date(c.at).getMinutes())}</p>`}
  return`<div class="sec" id="wxSec">🌤️ طقس الرحلة</div><div class="sum" style="gap:8px">${body}</div>`}
-function twAlertN(t){const c=TW[t.id];if(!c||!c.h)return 0;try{return twAlerts(t,twStats(t,plan(t))||[]).length}catch(_){return 0}}
+function twAlertN(t){const c=TW[t.id];if(!c||!c.h)return 0;try{return twAlerts(t).reduce((a,x)=>a+x.lines.length,0)}catch(_){return 0}}
 function quickBar(t){const ro=SHARED&&!CANED(),c=prepCount(t),me=SHARED&&SH?SH.me:'';const mineN=me?prepRows(t).filter(r=>r.who===me).length:0;
  return`<div class="chips" style="flex-wrap:wrap;position:sticky;top:-14px;z-index:5;background:var(--bg);padding:6px 0;margin:-6px 0 0">
  ${ro?`<button class="chip" data-act="jump" data-id="prepSec">🍖 التجهيزات${mineN?' · عليك '+mineN:''}</button>`:`<button class="chip" data-pa="open">🍖 الأكل والتجهيزات${c.meals||c.gear?' · '+(c.meals+c.gear):''}${mineN?' · عليك '+mineN:''}</button>`}
