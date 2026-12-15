@@ -869,7 +869,7 @@ function vTrip(){if(SHARED&&!tripById(S.id)&&tripById('shared'))S.id='shared';co
   <div class="stop" data-i="${i}"><div class="h"><span class="num">${i+1}</span><div class="psw" style="flex:1;min-width:0"><input class="nm" data-sf="name" data-ps="stop:${esc(s.id)}" value="${esc(s.name)}" aria-label="اسم النقطة" autocomplete="off"><div class="psr" hidden></div></div><button class="btn sm ghost" data-sa="edit" aria-label="تعديل النقطة" aria-pressed="${S.editStop===s.id}">✏️</button></div>
   ${S.editStop===s.id?stopEditor(t,s,i):(s.note?`<div class="note">📝 ${esc(s.note)}</div>`:'')}
   ${S.cpStop===s.id&&i>0?coordBox(t,s,i):''}
-  <div class="tm">${i===0?`<span>الانطلاق <b>${fmt(w.dep)}</b></span>`:`<span>الوصول <b>${fmt(w.arr)}</b></span>${i<last?(s.role==='night'?`<span>🌙 مبيت · التحرك ${dayLbl(t,w.day+1,true)} <b>${fmt(w.dep)}</b></span>`:`<span>المغادرة <b>${fmt(w.dep)}</b></span>`):''}`}<span>${dayLbl(t,w.day,true)}</span>${i>0&&i===last&&s.role==='night'?'<span>🏕️ المبيت هنا</span>':''}</div>
+  <div class="tm">${i===0?`<span>الانطلاق <b>${fmt(w.dep)}</b></span>`:`<span>الوصول <b>${fmt(w.arr)}</b></span>${i<last?(s.role==='night'?`<span>🌙 مبيت</span>`:`<span>المغادرة <b>${fmt(w.dep)}</b></span>`):''}`}<span>${dayLbl(t,w.day,true)}</span>${i>0&&i===last&&s.role==='night'?'<span>🏕️ المبيت هنا</span>':''}</div>
   ${i>0?`<div class="seg"><button data-sa="mode" data-v="road" aria-pressed="${s.mode==='road'}">الوصول بالإسفلت</button><button data-sa="mode" data-v="off" aria-pressed="${s.mode==='off'}">الوصول برّي</button></div>`:''}
   ${i>0?`<div class="seg">${Object.entries(ROLES).map(([k,v])=>`<button data-sa="role" data-v="${k}" aria-pressed="${s.role===k}">${v}</button>`).join('')}</div>`:''}
   ${i>0?resBadge(s.lat,s.lng):''}
@@ -1687,7 +1687,7 @@ async function tripSummaryText(t){const p=plan(t),n=p.days.length;try{const c=TW
  if(tot>0)x+=`🛣️ المسافة: ${Math.round(tot)} كم${off>1?' (إسفلت '+Math.round(road)+' · بر '+Math.round(off)+')':''}\n`;
  const key=t.stops.map((s,i)=>({s,i})).filter(({s,i})=>i>0&&s.role!=='entry'&&(s.role==='night'||s.role==='lunch'||(+s.stay||0)>=20||i===t.stops.length-1));
  if(key.length){x+=`\n📌 *أهم النقاط:*\n`;key.forEach(({s,i},k)=>{const r=p.rows[i],ic=s.role==='night'&&i<t.stops.length-1?'⛺':s.role==='lunch'?'🍽️':i===t.stops.length-1?'🏁':'📍';
-  x+=`${k+1}) ${ic} *${s.name}*${s.role==='night'&&i<t.stops.length-1?' — مبيت':s.role==='lunch'?' — غداء':''}\n   🕒 ${dayLbl(t,r.day,true)} · الوصول ${fmt(r.arr%1440)}${s.role==='night'&&i<t.stops.length-1?'\n   🌅 التحرك منه: '+dayLbl(t,r.day+1,true)+' الساعة '+fmt(r.dep%1440):''}\n   📍 ${g(s)}\n   ${ml(s)}\n`})}
+  x+=`${k+1}) ${ic} *${s.name}*${s.role==='night'&&i<t.stops.length-1?' — مبيت':s.role==='lunch'?' — غداء':''}\n   🕒 ${dayLbl(t,r.day,true)} · الوصول ${fmt(r.arr%1440)}\n   📍 ${g(s)}\n   ${ml(s)}\n`})}
  const al=twAlerts(t,p),c=TW[t.id];
  if(al.length){x+=`\n⚠️ *تنبيهات الطقس:*\n`;for(const a of al)for(const l of a.lines)x+=`${l.icon} ${a.s.name}: ${l.txt}\n   🕒 ${l.when}\n`}
  else if(c&&c.h)x+=`\n✅ الطقس على مواقع الجلسات والمبيت ما فيه تنبيهات\n`;else if(c&&c.far)x+=`\n🌤️ توقعات الطقس تنزل قبل الرحلة بـ١٦ يوم\n`;
