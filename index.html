@@ -1199,7 +1199,8 @@ var SY={busy:false,timer:null,last:0,gist:null,err:''};
 var SYK='barr.sync',SYC=['sites','reports','trips','layers','paths','mygear'],SYF='barr-sync.json';window.barrData=()=>D;
 function syncCfg(){try{return JSON.parse(localStorage.getItem(SYK))||{}}catch(_){return{}}}
 function syncSetCfg(c){try{localStorage.setItem(SYK,JSON.stringify(c))}catch(_){}}
-function syncTok(){return syncCfg().tok||''}
+const cleanTok=s=>String(s||'').replace(/[^A-Za-z0-9_]/g,'');
+function syncTok(){return cleanTok(syncCfg().tok)}
 function syncHash(x){const t=JSON.stringify(x);let h=0;for(let i=0;i<t.length;i++)h=(h*31+t.charCodeAt(i))|0;return h}
 function syncTrack(){if(!D)return;D.stamp=D.stamp||{};D.del=D.del||{};D.snap=D.snap||{};const now=Date.now(),seen={};
  for(const key of SYC)for(const it of D[key]||[]){if(!it||!it.id)continue;const k=key+':'+it.id,hh=syncHash(it);seen[k]=1;const base=(D.feedHash&&D.feedHash[k]===hh)||syncSeed().has(k+'|'+hh);if(base){if(D.stamp[k]!==1){D.stamp[k]=1;D.snap[k]=hh}continue}if(D.snap[k]!==hh){D.snap[k]=hh;D.stamp[k]=now;delete D.del[k]}}
@@ -1255,7 +1256,7 @@ async function syncRun(manual){if(SHARED)return;if(!syncTok()||SY.busy||!navigat
   const c=syncCfg();if(extras.length)c.merged=[...new Set([...(c.merged||[]),...extras])];c.at=Date.now();syncSetCfg(c);if(manual)toast('تمت المزامنة ✓')}
  catch(e){SY.applying=false;if(e.code==='rate'){SY.retryAt=Date.now()+e.retry*1e3;clearTimeout(SY.rtt);SY.rtt=setTimeout(()=>syncRun(false),e.retry*1e3+1000)}SY.err=/fetch|network|load failed/i.test(e.message||'')?'ما قدرت أوصل لـ GitHub — تأكد من الإنترنت وجرّب «زامن الحين»':(e.message||'خطأ');if(manual)toast('ما تمت المزامنة: '+SY.err)}
  finally{SY.busy=false}}
-async function syncConnect(t){const old=syncCfg();syncSetCfg({tok:t});SY.err='';
+async function syncConnect(t){t=cleanTok(t);if(!/^(github_pat_|ghp_)/.test(t)){toast('التوكن لازم يبدأ بـ github_pat_ أو ghp_ — تأكد إنك نسخته كامل');return}const old=syncCfg();syncSetCfg({tok:t});SY.err='';
  try{await gh('/gists?per_page=1')}catch(e){syncSetCfg(old);toast(e.message);return false}
  await syncRun(true);return!SY.err}
 SY.ready=true;window.barrSync=syncRun;
