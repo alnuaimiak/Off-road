@@ -678,7 +678,7 @@ async function qCard(s){const c=$('#qCard'),st=stOf(s.id),r=latest(s.id);
  const txt=r&&r.text?r.text.split('\n').slice(1).join(' ').trim()||r.text:(s.access||'');
  c.innerHTML=`<button class="qx" aria-label="إغلاق">✕</button>${pid?`<img src="#" alt="صورة ${esc(s.name)}">`:''}<div class="qb"><h3>${esc(s.name)}</h3>
   <div class="row" style="gap:6px"><span class="tag" style="background:${ST[st].c}">${esc(ST[st].t)}</span>${r?`<span class="note" style="font-size:12px">${esc(agoTxt(ago(r.date)))}</span>`:''}${s.approx?'<span class="tag" style="background:#b7791f">تقريبي</span>':''}</div>
-  ${txt?`<p>${esc(txt)}</p>`:''}${resBadge(s.lat,s.lng)}<div class="qa"><button class="btn pri" data-q="more">التفاصيل ↓</button><a class="btn" href="https://www.google.com/maps/dir/?api=1&destination=${s.lat},${s.lng}" target="_blank" rel="noopener">الاتجاهات</a><button class="btn" data-gaia="${s.lat},${s.lng}" data-gn="${esc(s.name)}">🧭 Gaia</button></div></div>`;
+  ${txt?`<p>${esc(txt)}</p>`:''}${resBadge(s.lat,s.lng)}<div class="qa"><button class="btn pri" data-q="more">التفاصيل ↓</button><a class="btn" href="https://www.google.com/maps/dir/?api=1&destination=${s.lat},${s.lng}" target="_blank" rel="noopener">الاتجاهات</a><button class="btn" data-gaia="${s.lat},${s.lng}" data-gn="${esc(s.name)}">🧭 أضف في Gaia</button></div></div>`;
  c.classList.add('on');
  c.querySelector('.qx').onclick=qClose;
  c.querySelector('[data-q="more"]').onclick=()=>{if($('#app').classList.contains('full')){$('#app').classList.remove('full');setTimeout(()=>map.invalidateSize(),60)}if(S.view!=='site'||S.id!==s.id)go('site',s.id);const P=$('#panel');P.scrollTop=0;P.scrollIntoView({behavior:'smooth',block:'start'})};
@@ -831,7 +831,7 @@ function vSite(){const s=siteById(S.id);if(!s){back();return}const st=stOf(s.id)
   <button class="btn pri" data-act="report">+ تغطية جديدة</button>
   <button class="btn org" data-act="toTrip">أضف لرحلة</button>
   <a class="btn" href="https://www.google.com/maps/dir/?api=1&destination=${s.lat},${s.lng}" target="_blank" rel="noopener">الاتجاهات في قوقل</a>
-  <button class="btn" data-gaia="${s.lat},${s.lng}" data-gn="${esc(s.name)}">🧭 افتح في Gaia GPS</button>
+  <button class="btn" data-gaia="${s.lat},${s.lng}" data-gn="${esc(s.name)}">🧭 أضفه في Gaia GPS</button>
   ${kindOf(s)==='rawda'?`<button class="btn" data-act="addCampHere" data-id="${esc(s.id)}">⛺ أضف موقع تخييم في هالفيضة</button>`:''}
   <button class="btn" data-act="spSite">قارن الربيع بالقمر الصناعي</button>
  </div>
@@ -888,7 +888,7 @@ function vTrip(){if(SHARED&&!tripById(S.id)&&tripById('shared'))S.id='shared';co
    ${i>0&&s.pathSaved&&(s.path||[]).length&&(D.paths||[]).some(x=>x.id===s.pathSaved)?`<button class="btn sm ghost" data-sa="spOff">🧷 مسار محفوظ · احذفه</button>`:''}${i>0?(h=>h?`<button class="btn sm org" data-sa="spUse">🧷 ${h.kind==='out'?'اطلع':'ادخل'} من مسارك المحفوظ عبر «${esc(h.at.name||'مدخل')}»</button>`:'')(spHint(t,i)):''}
    ${i>0?`<button class="btn sm" data-sa="cpOpen">📍 مسار بالإحداثيات</button>`:''}
    ${i>0&&s.mode==='off'?`<button class="btn sm org" data-sa="trk">🟧 ${s.viaTracks?'أعد الاقتراح':'اقترح عبر الدروب'}</button><button class="btn sm" data-sa="draw">${(s.path||[]).length?'عدّل الرسم':'ارسم بيدك'}</button>`:''}
-   <span style="flex:1"></span><a class="btn sm org" href="https://www.google.com/maps/dir/?api=1&destination=${(+s.lat).toFixed(6)},${(+s.lng).toFixed(6)}&travelmode=driving" target="_blank" rel="noopener" aria-label="الوصول بقوقل ماب">🚗 قوقل ماب</a><button class="btn sm" data-gaia="${s.lat},${s.lng}" data-gn="${esc(s.name)}" aria-label="افتح في Gaia" title="افتح في Gaia">🧭</button><button class="btn sm" data-sa="up" ${i===0?'disabled':''} aria-label="لفوق">↑</button><button class="btn sm" data-sa="dn" ${i===last?'disabled':''} aria-label="لتحت">↓</button><button class="btn sm danger" data-sa="rm" aria-label="حذف">✕</button></div></div>`}).join('')}
+   <span style="flex:1"></span><a class="btn sm org" href="https://www.google.com/maps/dir/?api=1&destination=${(+s.lat).toFixed(6)},${(+s.lng).toFixed(6)}&travelmode=driving" target="_blank" rel="noopener" aria-label="الوصول بقوقل ماب">🚗 قوقل ماب</a><button class="btn sm" data-gaia="${s.lat},${s.lng}" data-gn="${esc(s.name)}" aria-label="أضف في Gaia" title="أضف في Gaia">🧭</button><button class="btn sm" data-sa="up" ${i===0?'disabled':''} aria-label="لفوق">↑</button><button class="btn sm" data-sa="dn" ${i===last?'disabled':''} aria-label="لتحت">↓</button><button class="btn sm danger" data-sa="rm" aria-label="حذف">✕</button></div></div>`}).join('')}
  ${t.stops.length?psBox('add','🔎 + أضف نقطة: اكتب اسم مدينة أو فيضة…'):''}
  <div class="acts"><button class="btn org" data-act="pickSiteStop">+ روضة من فياضي</button><button class="btn" data-act="mapStop">+ نقطة من الخريطة</button></div>
  <div class="row" style="flex-wrap:nowrap"><input id="coordStop" dir="ltr" placeholder="25.1852, 45.4646 أو رابط قوقل" style="flex:1;width:100%;min-height:46px"><button class="btn" data-act="coordStop">+ إحداثية</button></div>
@@ -1182,7 +1182,7 @@ async function dsTap(ll){if(!Object.keys(DSK).some(g=>OV.on[g])||map.getZoom()<7
  if(!best)return false;dsCard(best);return true}
 function dsCard(b){const c=$('#qCard'),la=+b.lat.toFixed(5),ln=+b.lng.toFixed(5);
  c.innerHTML=`<button class="qx" aria-label="إغلاق">✕</button><div class="qb"><h3>${esc(b.n)}</h3><div class="row" style="gap:6px"><span class="tag" style="background:#6d4c41">${esc(DSN[b.t])}</span><span class="note" style="font-size:12px" dir="ltr">${la}, ${ln}</span></div><p class="note" style="margin:0">من خريطة الصحراء</p>${resBadge(b.lat,b.lng)}
- <div class="qa">${['F','Q','R','L','V'].includes(b.t)?'<button class="btn pri" data-q="add">أضفها لفياضي</button>':''}<a class="btn" href="https://www.google.com/maps/dir/?api=1&destination=${la},${ln}" target="_blank" rel="noopener">الاتجاهات</a><button class="btn" data-gaia="${la},${ln}" data-gn="${esc(b.n||"")}">🧭 Gaia</button></div></div>`;
+ <div class="qa">${['F','Q','R','L','V'].includes(b.t)?'<button class="btn pri" data-q="add">أضفها لفياضي</button>':''}<a class="btn" href="https://www.google.com/maps/dir/?api=1&destination=${la},${ln}" target="_blank" rel="noopener">الاتجاهات</a><button class="btn" data-gaia="${la},${ln}" data-gn="${esc(b.n||"")}">🧭 أضف في Gaia</button></div></div>`;
  c.classList.add('on');c.querySelector('.qx').onclick=qClose;const a=c.querySelector('[data-q="add"]');
  if(a)a.onclick=()=>{qClose();tab('add');S.form.name=b.n;S.form.coords=la+', '+ln;render();toast('عبّينا الاسم والموقع — كمّل التغطية واحفظ')}}
 setBase(base);drawSites();drawLayers();render();
@@ -1352,12 +1352,13 @@ async function shEditPush(){const t=tripById('shared');if(!t)return;const pay=sh
 function memberBox(t){const d=SH.data;return`<div class="hero"><p style="margin:0">✏️ عندك صلاحية <b>التعديل المباشر</b> على رحلة ${esc(d.owner)} — أي تعديل تسويه يوصل لكل الأعضاء.</p><p class="note" style="margin:0">الأعضاء: ${[d.owner,...d.members].map(esc).join('، ')}</p></div>`}
 
 /* ---- open in Gaia GPS ---- */
-function openGaia(lat,lng,name){lat=(+lat).toFixed(6);lng=(+lng).toFixed(6);const txt=lat+', '+lng;
- try{navigator.clipboard.writeText(txt)}catch(_){}
- const web=`https://www.gaiagps.com/map/?loc=15/${lng}/${lat}`;let left=false;const onHide=()=>{if(document.visibilityState==='hidden')left=true};document.addEventListener('visibilitychange',onHide);
- location.href=`gaiagps://map?lat=${lat}&lng=${lng}&z=15`;
- setTimeout(()=>{document.removeEventListener('visibilitychange',onHide);if(!left&&document.visibilityState==='visible')window.open(web,'_blank')},1600);
- toast(`نسخت إحداثية «${name||'الموقع'}» — في Gaia الصقها في البحث وتقدر تحفظها كنقطة`)}
+function gaiaGpx(lat,lng,name){const x=s=>String(s||'').replace(/[<>&"]/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;'}[c]));return`<?xml version="1.0" encoding="UTF-8"?>
+<gpx version="1.1" creator="دروب أبو خالد" xmlns="http://www.topografix.com/GPX/1/1"><wpt lat="${lat}" lon="${lng}"><name>${x(name||'موقع')}</name><desc>من تطبيق دروب أبو خالد</desc><sym>Flag, Blue</sym></wpt></gpx>`}
+async function openGaia(lat,lng,name){lat=(+lat).toFixed(6);lng=(+lng).toFixed(6);name=name||'موقع';try{navigator.clipboard.writeText(lat+', '+lng)}catch(_){}
+ const fn=(name.replace(/[\\/:*?"<>|]/g,'').trim()||'waypoint')+'.gpx',txt=gaiaGpx(lat,lng,name);
+ for(const type of['application/gpx+xml','application/octet-stream']){try{const f=new File([txt],fn,{type});if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:name});toast('اختر Gaia GPS من القائمة — تنضاف «'+name+'» كنقطة');return}}catch(er){if(er&&er.name==='AbortError')return}}
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'application/gpx+xml'}));a.download=fn;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000);
+ toast('نزّلت «'+fn+'» — افتحه من التنزيلات واختر Gaia GPS، وتنضاف كنقطة محفوظة')}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-gaia]');if(!b)return;e.preventDefault();e.stopPropagation();const [la,ln]=b.dataset.gaia.split(',');openGaia(la,ln,b.dataset.gn)},true);
 /* ---- trip undo/redo ---- */
 var UNDO={id:null,stack:[],redo:[],last:null,busy:false};
@@ -1783,9 +1784,9 @@ function vSharedTrip(t){const d=SH.data,p=plan(t),mine=shMine().filter(q=>!q.k);
   <div class="tm">${i===0?`<span>الانطلاق <b>${fmt(w.dep)}</b></span>`:`<span>الوصول <b>${fmt(w.arr)}</b>${s.at?' ⏰':''}</span>${s.retOf?'<span class="tag" style="background:#7c5a2e">↩️ رجوع</span>':''}`}<span>${dayLbl(t,w.day,true)}</span>${i>0?`<span>${w.leg&&w.leg.off?'برّي':'إسفلت'} ${w.leg?w.leg.km.toFixed(0)+' كم':''}</span>`:''}</div>
   ${s.note?`<div class="note">📝 ${esc(s.note)}</div>`:''}
   ${resBadge(s.lat,s.lng)}
-  <div class="row"><a class="btn sm org" href="https://www.google.com/maps/dir/?api=1&destination=${(+s.lat).toFixed(6)},${(+s.lng).toFixed(6)}&travelmode=driving" target="_blank" rel="noopener">🚗 الوصول بقوقل ماب</a><button class="btn sm" data-gaia="${s.lat},${s.lng}" data-gn="${esc(s.name)}">🧭 Gaia</button></div>
+  <div class="row"><a class="btn sm org" href="https://www.google.com/maps/dir/?api=1&destination=${(+s.lat).toFixed(6)},${(+s.lng).toFixed(6)}&travelmode=driving" target="_blank" rel="noopener">🚗 الوصول بقوقل ماب</a><button class="btn sm" data-gaia="${s.lat},${s.lng}" data-gn="${esc(s.name)}">🧭 أضف في Gaia</button></div>
   ${(t.meals||[]).filter(m=>m.stop===s.id).map(m=>`<div class="note">🍽️ ${esc(m.when||'وجبة')}${m.name?' — '+esc(m.name):''}${m.who?' · على '+esc(m.who):''}</div>`).join('')}
-  <button class="btn sm" data-gaia="${s.lat},${s.lng}" data-gn="${esc(s.name)}" style="justify-self:start">🧭 افتح في Gaia</button>
+  <button class="btn sm" data-gaia="${s.lat},${s.lng}" data-gn="${esc(s.name)}" style="justify-self:start">🧭 أضف في Gaia</button>
   ${s.siteId&&siteById(s.siteId)?`<button class="btn sm" data-act="shSite" data-id="${esc(s.siteId)}">تفاصيل ${esc(s.name)} ←</button>`:''}</div>`}).join('')}
  ${tripWxCard(t,p)}
  ${prepCard(t)}
