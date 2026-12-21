@@ -457,7 +457,9 @@ const S2Layer=L.TileLayer.extend({getTileUrl(c){const ts=this.getTileSize();cons
 let s2err=0;const S2Q=S2X.replace('/exportImage','/query'),S2C={};
 async function s2Find(date){const c=map.getCenter(),k=date+'|'+c.lat.toFixed(1)+','+c.lng.toFixed(1);if(k in S2C)return S2C[k];
  const end=new Date(date+'T23:59:59Z').getTime(),q=new URLSearchParams({where:'cloudcover<=0.3',geometry:c.lng.toFixed(4)+','+c.lat.toFixed(4),geometryType:'esriGeometryPoint',inSR:'4326',spatialRel:'esriSpatialRelIntersects',time:(end-150*864e5)+','+end,outFields:'acquisitiondate,cloudcover',orderByFields:'acquisitiondate DESC',resultRecordCount:'1',returnGeometry:'false',f:'json'});
- try{const ac=new AbortController(),to=setTimeout(()=>ac.abort(),9000);const j=await(await fetch(S2Q+'?'+q,{signal:ac.signal})).json();clearTimeout(to);const f=j.features&&j.features[0];const d=f?new Date(f.attributes.acquisitiondate).toISOString().slice(0,10):null;S2C[k]=d;return d}catch(_){return undefined}}
+ const st=new Date(end-150*864e5).toISOString().slice(0,10),q2=new URLSearchParams({where:`cloudcover<=0.3 AND acquisitiondate>=date '${st}' AND acquisitiondate<=date '${date}'`,geometry:c.lng.toFixed(4)+','+c.lat.toFixed(4),geometryType:'esriGeometryPoint',inSR:'4326',spatialRel:'esriSpatialRelIntersects',outFields:'acquisitiondate',orderByFields:'acquisitiondate DESC',resultRecordCount:'1',returnGeometry:'false',f:'json'});
+ const get=async qs=>{const ac=new AbortController(),to=setTimeout(()=>ac.abort(),12000);try{const j=await(await fetch(S2Q+'?'+qs,{signal:ac.signal})).json();if(j.error||!Array.isArray(j.features))return undefined;const f=j.features[0];return f?new Date(f.attributes.acquisitiondate).toISOString().slice(0,10):null}catch(_){return undefined}finally{clearTimeout(to)}};
+ let d=await get(q);if(!d){const d2=await get(q2);if(d2)d=d2;else if(d===undefined)d=d2}if(d!==undefined)S2C[k]=d;return d}
 const NDVI_RF={rasterFunction:'Stretch',rasterFunctionArguments:{StretchType:5,Statistics:[[-0.2,0.7,0.1,0.1]],Min:0,Max:255,DRA:false,UseGamma:false,Raster:{rasterFunction:'NDVI Raw'}},outputPixelType:'U8'};
 const S2BM=new Map();
 function rampG(s){const A=[245,224,74],B=[140,198,63],C=[11,93,30];const [p,q,t]=s<.5?[A,B,s*2]:[B,C,(s-.5)*2];return[0,1,2].map(k=>Math.round(p[k]+(q[k]-p[k])*t))}
@@ -480,7 +482,7 @@ async function springApply(){const seq=++spSeq;[SP.la,SP.lb].forEach(l=>l&&map.r
  s2err=0;if(SP.kind==='s2diff'&&!SP.baseCustom)SP.before=seasonBase(SP.after);const s2=SP.kind==='s2'||SP.kind==='s2ndvi'||SP.kind==='s2diff';$('#lblA').textContent='⏳ '+SP.after+' — أدوّر على صورة…';$('#lblB').classList.remove('on');$('#divider').classList.remove('on');
  let ia,ib;if(s2){[ia,ib]=await Promise.all([s2Find(SP.after),SP.kind==='s2diff'?s2Find(SP.before):null]);if(seq!==spSeq)return;}
  const tag=(d,img)=>!s2||img===undefined?d:img===null?d+' · ما فيه صورة سنتينل — HLS':img===d?d:d+' · صورة '+img.slice(5);
- if(SP.kind==='s2diff'){if(ia===null||ib===null){$('#lblA').textContent='🌱 '+SP.after+' · ما فيه صورة صافية ✎';SP.ctr=map.getCenter();return}
+ if(SP.kind==='s2diff'){if(ia===null||ib===null)toast('ما لقيت صورة صافية مؤكدة لهالتاريخ — أعرض أقرب صورة متوفرة');
   const A=ia||SP.after,B=ib||SP.before;const L1=new S2Diff({pane:'sAfter',a:A,b:B,win:ia?25:45,tileSize:512,maxNativeZoom:14,maxZoom:19,updateWhenIdle:true,keepBuffer:1,attribution:'Sentinel-2: Copernicus / Esri'});SP.la=L1;
   $('#lblA').textContent='⏳ '+A+' — أحسب الربيع…';L1.on('load',()=>{if(SP.la!==L1)return;let tot=0,g=0,dn=0;const bb=map.getBounds();for(const k in L1._tiles){const t=L1._tiles[k];if(!t.el||!t.el._st)continue;tot+=t.el._st[0];g+=t.el._st[1];dn+=t.el._st[2]}
    const pc=tot?g/tot*100:0,dp=tot?dn/tot*100:0;SP.stat=tot?{pc,dp}:null;const v=!tot?'ما قدرت أحسب':pc>=6?`فيه ربيع ✓ ${Math.round(pc)}٪ أخضر${dp>=2?' (منه كثيف '+Math.round(dp)+'٪)':''}`:pc>=1.5?`ربيع خفيف · ${Math.round(pc)}٪`:'ما فيه ربيع واضح';
