@@ -1652,7 +1652,10 @@ async function mStaged(mid){try{const db=await mdb();const keys=await midb(db,'r
 const M_CH=24*1024*1024;
 async function mUpload(t,files){if(!t||!t.media){toast('الصور ما تفعّلت لهالرحلة للحين');return}files=[...(files||[])];const db=await mdb(),mid=t.media.id,skip=[];
  // ١) ننسخ الملفات فورًا لذاكرة المتصفح — أندرويد يسحب صلاحية قراءة الملف بعد شوي
- MUP={n:files.length,i:0,stage:1};for(const f of files){MUP.i++;MUP.cur=f.name;mProg();try{await midb(db,'readwrite',st=>st.put({b:f,n:f.name,ty:f.type||'',lm:f.lastModified||Date.now()},mid+'|'+Date.now().toString(36)+b64u(crypto.getRandomValues(new Uint8Array(4)))))}catch(er){skip.push(f.name+' (ما قدرت أقرأه من الجوال — جرّب تختاره من «الملفات» بدل «الصور»)')}}
+ // نبدأ نسخ كل الملفات بنفس اللحظة (مو وحدة وحدة) قبل ما يسحب أندرويد الإذن
+ if(files.length){MUP={n:files.length,i:0,stage:1};mProg();const ts=Date.now().toString(36);
+  const res=await Promise.all(files.map((f,ix)=>new Promise(ok=>{try{const tx=db.transaction('f','readwrite');tx.objectStore('f').put({b:f,n:f.name,ty:f.type||'',lm:f.lastModified||Date.now()},mid+'|'+ts+'_'+String(ix).padStart(3,'0'));tx.oncomplete=()=>{MUP.i++;mProg();ok(1)};tx.onerror=tx.onabort=()=>{MUP.i++;mProg();ok(0)}}catch(_){ok(0)}})));
+  const bad=files.filter((f,ix)=>!res[ix]);if(bad.length)skip.push(...bad.map(f=>f.name+' — ما قدرت أقرأه'));if(bad.length)skip.push('\n💡 اختار ٣–٤ مقاطع بكل مرة، أو اختارها من تطبيق «الملفات» (Files)')}
  const keys=await mStaged(mid);MUP={n:keys.length,i:0};let ok=0;
  for(const key of keys){MUP.i++;let rec;try{rec=await midb(db,'readonly',st=>st.get(key))}catch(_){continue}if(!rec)continue;MUP.cur=rec.n;mProg();
   try{const b=rec.b,id=b64u(crypto.getRandomValues(new Uint8Array(12))),base={n:rec.n,by:mMe(),at:Date.now(),tk:rec.lm};
