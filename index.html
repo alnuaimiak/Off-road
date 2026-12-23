@@ -1712,7 +1712,7 @@ function accWrap(){const kids=[...P.children];let cur=null;for(const el of kids)
 var MSEL=null;
 function vMedia(){const t=tripById(S.id)||tripById('shared');if(!t){back();return}if(!SHARED&&!t.shared)mediaEnsure(t);if(t.media&&!t.media.id)t.media=null;head('📸 '+t.name,'صور ومقاطع الرحلة',true);MSEL=null;
  const own=!SHARED&&!t.shared;
- P.innerHTML=`<div class="row" style="gap:6px;flex-wrap:wrap"><button class="btn sm" data-act="mBackTrip">↩️ تفاصيل الرحلة</button>${t.media?`<button class="btn sm" data-act="mShare">📤 شارك الصور مع الأعضاء</button>`:''}</div>
+ P.innerHTML=`${t.media?`<button class="btn" data-act="mShare">📤 شارك الصور مع الأعضاء</button>`:''}
  ${!t.media?'<p class="note">الصور تتفعّل أول ما يفتح صاحب الرحلة رحلته ويحدّثها.</p>':`
  <label class="btn org" style="text-align:center;cursor:pointer">➕ أضف صور أو مقاطع<input type="file" id="mFile" accept="image/*,video/*" multiple hidden></label><div id="mProg" class="note"></div><button class="btn sm" id="mResume" data-act="mResume" hidden>⏳ فيه ملفات ما كمّل رفعها — كمّل الرفع</button>
  <div class="row" style="justify-content:space-between;align-items:center"><span class="note" id="mCnt"></span><button class="btn sm" data-act="mSel" id="mSelB">☑️ تحديد</button></div>
