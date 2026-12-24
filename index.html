@@ -1356,7 +1356,8 @@ function ownerEvent(t,q){const sh=t.share;sh.ev=sh.ev||[];const id=q.id||q.rid;i
  return 0}
 document.addEventListener('change',e=>{const el=e.target;if(!el.dataset||!el.dataset.mperm)return;const t=tripById(S.id),m=t&&(t.members||[]).find(x=>x.id===el.dataset.mperm);if(!m)return;m.perm=el.value;save();toast(el.value==='edit'?m.name+' يقدر يعدّل مباشرة':m.name+' يحتاج موافقتك')});
 /* member: live events */
-async function shEvents(since){const r=await fetch(`${NTFY}/${SH.data.topic}-d/json?poll=1&since=${since||'all'}`);if(!r.ok)return{list:[],last:since};let last=since;const out=await ntfyDecode(await r.text(),SH.key,id=>last=id);return{list:out,last}}
+async function shEvents(since){let last=since,out=[];try{const r=await fetch(`${NTFY}/${SH.data.topic}-d/json?poll=1&since=${since||'all'}`);if(r.ok)out=await ntfyDecode(await r.text(),SH.key,id=>last=id)}catch(_){}
+ let rl=[];try{rl=await relayRead(SH.data.topic+'-d',SH.key,since==='all'||!since?(SH.tripAt||0)-36e5:0)}catch(_){}SH.evSeen=SH.evSeen||new Set();return{list:evDedupe(out.concat(rl),SH.evSeen),last}}
 function shSetTrip(tp){const t=JSON.parse(JSON.stringify(tp));t.id='shared';t.shared=true;t.stops.forEach((s,i)=>s.id='sh'+i);D.trips=[t]}
 function shMerge(list){const d=SH.data,ed=n=>d.perms&&d.perms[n]==='edit',done=new Set(d.ev||[]);let ch=0,pt=null;
  for(const q of list){const id=q.id||q.rid;if(!q.k||done.has(id))continue;
@@ -1877,8 +1878,17 @@ function normPhone(p){p=deAr(p).replace(/\D/g,'');if(p.startsWith('00'))p=p.slic
 async function phoneKey(ph,salt){const km=await crypto.subtle.importKey('raw',te.encode('barr|'+ph),'PBKDF2',false,['deriveKey']);return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:150000,hash:'SHA-256'},km,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])}
 const rawKey=k=>crypto.subtle.importKey('raw',ub64(k),'AES-GCM',false,['encrypt','decrypt']);
 async function encS(key,obj){const iv=crypto.getRandomValues(new Uint8Array(12));return b64u(iv)+'.'+b64u(await crypto.subtle.encrypt({name:'AES-GCM',iv},key,te.encode(JSON.stringify(obj))))}
+const rlNs=topic=>topic.replace(/[^A-Za-z0-9_-]/g,'').slice(0,70)+'-r';
+async function relayPut(topic,msg){const id=Date.now().toString(36).padStart(9,'0')+'_'+b64u(crypto.getRandomValues(new Uint8Array(6)));const r=await fetch(`${MEDIA}/m/${rlNs(topic)}/${id}`,{method:'PUT',body:msg});if(!r.ok)throw new Error('relay '+r.status)}
+function rlSeen(topic){try{return new Set(JSON.parse(localStorage.getItem('barr.rseen.'+topic)||'[]'))}catch(_){return new Set()}}
+async function relayRead(topic,key,minAt){const seen=rlSeen(topic),out=[];const j=await(await fetch(`${MEDIA}/l/${rlNs(topic)}`)).json();const fresh=(j.files||[]).filter(f=>!seen.has(f.id)).sort((a,b)=>a.id<b.id?-1:1);
+ await mPool(6,fresh,async f=>{if(minAt&&new Date(f.at).getTime()<minAt){seen.add(f.id);return}try{const r=await fetch(`${MEDIA}/m/${rlNs(topic)}/${f.id}`);if(!r.ok)return;out.push({id:f.id,q:await decS(key,await r.text())});seen.add(f.id)}catch(_){}});
+ out.sort((a,b)=>a.id<b.id?-1:1);try{localStorage.setItem('barr.rseen.'+topic,JSON.stringify([...seen].slice(-3000)))}catch(_){}return out.map(x=>x.q)}
 async function ntfyPostEnc(topic,key,obj){const msg=await encS(key,obj),post=m=>fetch(NTFY+'/',{method:'POST',body:JSON.stringify({topic,message:m})}).then(r=>{if(!r.ok)throw new Error('ntfy '+r.status)});
- if(msg.length<=3800)return post(msg);const cid=rnd(8).replace(/[|]/g,'x'),n=Math.ceil(msg.length/3600);for(let i=0;i<n;i++)await post('P|'+cid+'|'+i+'|'+n+'|'+msg.slice(i*3600,(i+1)*3600))}
+ const viaN=(async()=>{if(msg.length<=3800)return post(msg);const cid=rnd(8).replace(/[|]/g,'x'),n=Math.ceil(msg.length/3600);for(let i=0;i<n;i++)await post('P|'+cid+'|'+i+'|'+n+'|'+msg.slice(i*3600,(i+1)*3600))})();
+ const viaR=relayPut(topic,msg);viaN.catch(()=>{});viaR.catch(()=>{});
+ try{await Promise.any([viaN,viaR])}catch(_){throw new Error('ما قدرت أرسل — تأكد من النت')}}
+function evDedupe(list,seen){const out=[];for(const q of list){const k=q&&(q.id||q.rid);if(k){if(seen.has(k))continue;seen.add(k)}out.push(q)}return out}
 var NCH={};async function ntfyDecode(text,key,onId){const out=[];for(const line of text.split('\n')){if(!line.trim())continue;let m;try{m=JSON.parse(line)}catch(_){continue}if(m.event!=='message')continue;if(onId)onId(m.id);let s=m.message||'';
   if(s.startsWith('P|')){const [,cid,i,n,...rest]=s.split('|');const b=NCH[cid]=NCH[cid]||{n:+n,p:{}};b.p[+i]=rest.join('|');if(Object.keys(b.p).length<b.n)continue;s=Array.from({length:b.n},(_,k)=>b.p[k]).join('');delete NCH[cid]}
   try{out.push(await decS(key,s))}catch(_){}}return out}
@@ -1937,8 +1947,10 @@ async function shareLink(t,btn){if(!syncTok()){toast('فعّل «المزامن�
  if(navigator.share){try{await navigator.share({title:t.name,text,url});return}catch(e){if(e&&e.name==='AbortError')return}}
  try{await navigator.clipboard.writeText(text+'\n'+url);toast('نسخت الرابط — أرسله للأعضاء')}catch(_){prompt('انسخ الرابط',url)}}
 async function pollReqs(manual){if(SHARED)return;let n=0;
- for(const t of D.trips){if(!t.share||!t.share.topic||!t.share.k)continue;try{const r=await fetch(`${NTFY}/${t.share.topic}-d/json?poll=1&since=${t.share.since||'all'}`);if(!r.ok)continue;const key=await rawKey(t.share.k);t.requests=t.requests||[];
-  for(const q of await ntfyDecode(await r.text(),key,id=>t.share.since=id)){
+ for(const t of D.trips){if(!t.share||!t.share.topic||!t.share.k)continue;try{let txt='';try{const r=await fetch(`${NTFY}/${t.share.topic}-d/json?poll=1&since=${t.share.since||'all'}`);if(r.ok)txt=await r.text()}catch(_){}const key=await rawKey(t.share.k);t.requests=t.requests||[];
+  t.share.evSeen=t.share.evSeen||[];const es=new Set(t.share.evSeen);let rl=[];try{rl=await relayRead(t.share.topic+'-d',key,Date.now()-3*864e5)}catch(_){}
+  const nl=await ntfyDecode(txt,key,id=>t.share.since=id);const all=evDedupe(nl.concat(rl),es);t.share.evSeen=[...es].slice(-600);
+  for(const q of all){
    try{if(q&&q.k==='state')continue;if(q&&q.k){n+=ownerEvent(t,q);continue}if(q&&q.rid&&!t.requests.some(x=>x.rid===q.rid)){t.requests.push({rid:q.rid,from:q.from,text:q.text||'',pt:q.pt||null,after:q.after,at:q.at||Date.now(),status:'pending'});n++}}catch(_){}}}catch(_){}}
  if(n){save();toast(`وصلك ${n} تحديث من أعضاء رحلاتك`);if(S.view==='trip'||S.view==='trips')render()}else if(manual)toast('ما فيه طلبات جديدة')}
 function decideReq(t,rid,ok){const r=(t.requests||[]).find(x=>x.rid===rid);if(!r)return;r.status=ok?'accepted':'rejected';if(ok&&r.patch){applyPatch(t,r.patch);delete r.patch}
@@ -1977,7 +1989,7 @@ async function shApply(G,o){document.body.classList.remove('locked');setTimeout(
  for(const q of shMine())if(q.k&&!evd.has(q.rid))loc.push(q);
  try{const ev=await shEvents('all');SH.since=ev.last;shMerge(loc.concat(ev.list))}catch(_){shMerge(loc)}
  setInterval(shLive,20000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')shLive()});ntfySub(SH.data.topic+'-d',()=>shLive());
- const mine=shMine();let re=0;for(const q of mine){if(!d.dec[q.rid]&&!(d.ev||[]).includes(q.rid)&&Date.now()-q.sent>10*3600e3){await shPost(q,false);q.sent=Date.now();re++}}if(re)shSaveMine(mine);
+ const mine=shMine();let re=0;for(const q of mine){if(!d.dec[q.rid]&&!(d.ev||[]).includes(q.rid)&&Date.now()-q.sent>10*3600e3){try{await shPost(q,false);q.sent=Date.now();re++}catch(_){}}}if(re)shSaveMine(mine);
  drawSites();go('trip','shared');drawTrip()}
 const shMine=()=>{try{return JSON.parse(localStorage.getItem('barr.shreq.'+SHQ))||[]}catch(_){return[]}};
 const shSaveMine=a=>{try{localStorage.setItem('barr.shreq.'+SHQ,JSON.stringify(a))}catch(_){}};
