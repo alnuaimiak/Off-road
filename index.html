@@ -872,8 +872,8 @@ function vWeather(){head('الطقس','مطر وحرارة ورياح لخمس �
  <p class="note">التوقعات من <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a> · الرادار من <a href="https://www.rainviewer.com/" target="_blank" rel="noopener">RainViewer</a>${WX.at?' · آخر تحديث '+fmt(new Date(WX.at).getHours()*60+new Date(WX.at).getMinutes()):''}</p>`;
  if(!WX.tried)loadWeather()}
 
-function vTrips(){head('رحلاتي','خطط رحلتك واحسب أوقاتها');
- P.innerHTML=`<button class="btn org" data-act="newTrip">+ رحلة جديدة</button>
+function vTrips(){head('رحلاتي','خطط رحلتك واحسب أوقاتها');const r2=!SHARED&&r2Get();
+ P.innerHTML=`${r2&&r2.b/R2FREE>=R2WARN?r2Bar(r2):''}<button class="btn org" data-act="newTrip">+ رحلة جديدة</button>
  ${D.trips.length?D.trips.slice().sort((a,b)=>(b.date||'').localeCompare(a.date||'')||(b.updatedAt||0)-(a.updatedAt||0)).map(t=>{const p=plan(t);let k=0;p.days.forEach(d=>k+=d.road+d.off);return`<button class="card" data-act="openTrip" data-id="${esc(t.id)}"><span class="t">${esc(t.name)}${(t.requests||[]).filter(r=>r.status==='pending').length?` <span class="tag" style="background:#c2410c">${(t.requests||[]).filter(r=>r.status==='pending').length} طلب تعديل</span>`:''}${(t.members||[]).length?` <span class="note">👥 ${t.members.length}</span>`:''}</span><span class="m"><span>${esc(t.date)}</span><span>${t.stops.length} نقاط</span><span>${k.toFixed(0)} كم</span><span>${p.days.length>1?p.days.length+' أيام':'يوم واحد'}</span></span></button>`}).join(''):'<div class="empty">ما عندك رحلات بعد</div>'}`}
 
 function vTrip(){if(SHARED&&!tripById(S.id)&&tripById('shared'))S.id='shared';const t=tripById(S.id);if(!t){if(SHARED){P.innerHTML='<p class="note">لحظة… أحدّث الرحلة</p>';return}back();return}if(t.shared&&!CANED())return vSharedTrip(t);S.lastTrip=t.id;if(UNDO.id!==t.id)undoReset(t);head(t.name,'',!SHARED);const p=plan(t);const last=t.stops.length-1;
@@ -1681,7 +1681,7 @@ async function mUpload(t,files){if(!t||!t.media){toast('الصور ما تفعّ
     await mPut(t,id,new Uint8Array([1]),{...base,ty:'v',mime:rec.ty||'video/mp4',dur:th&&th.dur?Math.round(th.dur):0,sz:b.size,c:n})}
    else{const full=await imgResize(b,2560,.88),th=await imgResize(b,480,.72);await Promise.all([mPut(t,id+'_t',await th.b.arrayBuffer()),mPut(t,id,await full.b.arrayBuffer(),{...base,ty:'i',w:full.w,h:full.h,sz:full.b.size})])}
    await midb(db,'readwrite',st=>st.delete(key));ok++}catch(er){skip.push(rec.n+' ('+(er.message||'خطأ')+') — بيكمّل لاحقًا')}delete live[key];lp()});
- MUP=null;mProg();delete MLIST[mid];toast(ok?`انرفع ${ok} ✓ — يشوفها كل أعضاء الرحلة`:'ما انرفع شي');if(skip.length)setTimeout(()=>alert('ما انرفعت:\n'+skip.join('\n')),300);mGridLoad(t,true)}
+ MUP=null;mProg();delete MLIST[mid];if(!SHARED)r2Usage(true).then(u=>{const e=$('#r2Box');if(e)e.innerHTML=r2Bar(u);r2Check()}).catch(()=>{});toast(ok?`انرفع ${ok} ✓ — يشوفها كل أعضاء الرحلة`:'ما انرفع شي');if(skip.length)setTimeout(()=>alert('ما انرفعت:\n'+skip.join('\n')),300);mGridLoad(t,true)}
 async function mList(t,force){const id=t.media.id,c=MLIST[id];if(c&&!force&&Date.now()-c.at<60000)return c.items;const j=await(await fetch(`${MEDIA}/l/${id}`)).json();const k=await mKey(t),items=[];
  for(const f of j.files||[]){if(/_(t|c\d+)$/.test(f.id))continue;let m={};try{m=f.meta?await decS(k,f.meta):{}}catch(_){}items.push({id:f.id,size:f.size,up:Date.parse(f.at),...m})}items.sort((a,b)=>(a.tk||a.up)-(b.tk||b.up));MLIST[id]={at:Date.now(),items};return items}
 async function mGet(t,id,type){const k=await mKey(t);const r=await mFetch(`${MEDIA}/m/${t.media.id}/${id}`);if(!r.ok)throw new Error('تحميل '+r.status);return new Blob([await decB(k,new Uint8Array(await r.arrayBuffer()))],{type})}
@@ -1714,7 +1714,15 @@ function mediaCard(t){if(!SHARED&&!t.shared)mediaEnsure(t);if(t.media&&!t.media.
 var ACC={};
 function accWrap(){const kids=[...P.children];let cur=null;for(const el of kids){if(el.classList.contains('sec')){const k=el.id||((el.firstChild&&el.firstChild.textContent)||el.textContent).replace(/[\d()٠-٩·]/g,'').trim().slice(0,30);const d=document.createElement('details');d.className='acc';d.dataset.k=k;d.open=k in ACC?ACC[k]:k.startsWith('النقاط');const s=document.createElement('summary');P.insertBefore(d,el);s.appendChild(el);d.appendChild(s);cur=document.createElement('div');cur.className='accb';d.appendChild(cur);d.addEventListener('toggle',()=>{ACC[k]=d.open});continue}
  if(el.classList.contains('noacc')){cur=null;continue}if(cur)cur.appendChild(el)}}
-var MSEL=null;
+var MSEL=null;const R2FREE=10*1024**3,R2WARN=.8;
+function r2Get(){try{return JSON.parse(localStorage.getItem('barr.r2use')||'null')}catch(_){return null}}
+async function r2Usage(force){const c=r2Get();if(c&&!force&&Date.now()-c.at<6*36e5)return c;let b=0,n=0,tr={};for(const t of D.trips){if(!t.media||!t.media.id||t.shared)continue;try{const j=await(await fetch(`${MEDIA}/l/${t.media.id}`)).json();let s=0;for(const f of j.files||[]){s+=f.size||0;if(!/_(t|c\d+)$/.test(f.id))n++}b+=s;if(s)tr[t.id]=s}catch(_){}}
+ const u={at:Date.now(),b,n,tr,warned:c&&c.warned||0};localStorage.setItem('barr.r2use',JSON.stringify(u));return u}
+function r2Fmt(b){return b>=1024**3?(b/1024**3).toFixed(2)+' قيقا':(b/1024**2).toFixed(b<100*1024**2?1:0)+' ميقا'}
+function r2Bar(u){if(!u)return'';const pc=Math.min(100,u.b/R2FREE*100),col=pc>=90?'#b91c1c':pc>=R2WARN*100?'#c2410c':'#4d7c0f';
+ return`<div class="sum" style="gap:6px"><div class="row" style="justify-content:space-between"><b>☁️ مساحة Cloudflare المجانية</b><b style="color:${col}">${pc.toFixed(pc<10?1:0)}٪</b></div><div style="height:8px;border-radius:6px;background:rgba(127,127,127,.25);overflow:hidden"><div style="height:100%;width:${Math.max(pc,1)}%;background:${col}"></div></div><span class="note">${r2Fmt(u.b)} من 10 قيقا · ${u.n} ملف${pc>=R2WARN*100?' — ⚠️ قربت تخلص، أرشف صور الرحلات القديمة في قوقل درايف':''}</span></div>`}
+async function r2Check(){if(SHARED)return;if(!D.trips.some(t=>t.media&&t.media.id&&!t.shared))return;const u=await r2Usage(false);if(u.b/R2FREE>=R2WARN&&Date.now()-(u.warned||0)>24*36e5){u.warned=Date.now();localStorage.setItem('barr.r2use',JSON.stringify(u));setTimeout(()=>alert(`⚠️ مساحة الصور في Cloudflare قربت تخلص: ${r2Fmt(u.b)} من 10 قيقا (${Math.round(u.b/R2FREE*100)}٪).\n\nافتح صور الرحلات القديمة ← تحديد ← «ارفعها لقوقل درايف» عشان تأرشفها.`),500)}if(S.view==='trips'||S.view==='media')render()}
+
 function vMedia(){const t=tripById(S.id)||tripById('shared');if(!t){back();return}if(!SHARED&&!t.shared)mediaEnsure(t);if(t.media&&!t.media.id)t.media=null;head('📸 '+t.name,'صور ومقاطع الرحلة',true);MSEL=null;
  const own=!SHARED&&!t.shared;
  P.innerHTML=`${t.media?`<button class="btn" data-act="mShare">📤 شارك الصور مع الأعضاء</button>`:''}
@@ -1724,8 +1732,9 @@ function vMedia(){const t=tripById(S.id)||tripById('shared');if(!t){back();retur
  <div id="mSelBar" class="sum" style="gap:6px;position:sticky;top:-14px;z-index:6" hidden><div class="row" style="justify-content:space-between"><b id="mSelN">0 محدد</b><button class="btn sm" data-act="mSelAll">الكل</button></div><div class="row" style="gap:6px;flex-wrap:wrap"><button class="btn sm org" data-act="mDl">⬇️ حمّل المحدد</button>${own?'<button class="btn sm" data-act="mDrive">☁️ ارفعها لقوقل درايف</button>':''}</div></div>
  <div id="mGrid" class="mgrid"><p class="note">⏳ أحمّل الصور…</p></div>
  <p class="note">🔒 مشفّرة — ما يشوفها إلا أعضاء الرحلة، وما تنحذف. الصور بجودة عالية، والمقاطع بأي حجم.</p>
+ ${own?`<div id="r2Box">${r2Bar(r2Get())}</div>`:''}
  ${own?`<details class="acc"><summary><div class="sec">☁️ قوقل درايف</div></summary><div class="accb">${gdCfgHTML()}</div></details>`:''}`}`;
- if(t.media)mGridLoad(t)}
+ if(t.media)mGridLoad(t);if(own)r2Usage(false).then(u=>{const e=$('#r2Box');if(e)e.innerHTML=r2Bar(u)}).catch(()=>{})}
 function mSelUI(){const bar=$('#mSelBar'),b=$('#mSelB');if(bar)bar.hidden=!MSEL;if(b)b.textContent=MSEL?'✕ إلغاء التحديد':'☑️ تحديد';const n=$('#mSelN');if(n)n.textContent=(MSEL?MSEL.size:0)+' محدد';document.querySelectorAll('.mtile').forEach(x=>x.classList.toggle('sel',!!MSEL&&MSEL.has(x.dataset.mid)));$('#mGrid')&&$('#mGrid').classList.toggle('selmode',!!MSEL)}
 async function mShare(t){if(!t)return;let url='';if(SHARED)url=location.href.split('#')[0].replace(/[?&]v=[^&]*/,'');else if(t.share&&t.share.g)url=location.origin+location.pathname+'?t='+t.share.g;if(!url){toast('شارك الرحلة مع الأعضاء أول (قسم الأعضاء) وبعدين شارك الصور');return}url+=(url.includes('?')?'&':'?')+'v=m';
  const text=`📸 صور ومقاطع رحلة «${t.name}» — افتح الرابط وشوفها، وأضف اللي صورته:`;try{if(navigator.share){await navigator.share({title:t.name,text,url});return}}catch(er){if(er&&er.name==='AbortError')return}open('https://wa.me/?text='+encodeURIComponent(text+'\n'+url),'_blank')}
@@ -1937,7 +1946,7 @@ function decideReq(t,rid,ok){const r=(t.requests||[]).find(x=>x.rid===rid);if(!r
  save();vTrip();drawTrip();toast(ok?'قبلت الطلب — يوصل العضو التحديث':'رفضت الطلب')}
 var NSUB={},NDB={};function ntfySub(topic,fn){if(!topic||NSUB[topic]||typeof EventSource==='undefined')return;try{const es=new EventSource(`${NTFY}/${topic}/sse`);NSUB[topic]=es;es.onmessage=e=>{try{const j=JSON.parse(e.data);if(j.event&&j.event!=='message')return}catch(_){}clearTimeout(NDB[topic]);NDB[topic]=setTimeout(fn,250)}}catch(_){}}
 function ownerSubs(){for(const t of D.trips)if(t.share&&t.share.topic&&(t.members||[]).length)ntfySub(t.share.topic+'-d',()=>pollReqs(false))}
-if(!SHARED){setTimeout(()=>{pollReqs(false);ownerSubs()},2500);setInterval(()=>{if(D.trips.some(t=>t.share&&t.share.topic&&(t.members||[]).length)){pollReqs(false);ownerSubs()}},30000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')pollReqs(false)})}
+if(!SHARED){setTimeout(()=>{pollReqs(false);ownerSubs()},2500);setTimeout(()=>r2Check().catch(()=>{}),6000);setInterval(()=>{if(D.trips.some(t=>t.share&&t.share.topic&&(t.members||[]).length)){pollReqs(false);ownerSubs()}},30000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')pollReqs(false)})}
 /* member side */
 var SH=null;
 async function shFetch(){const CK='barr.shG.'+SHQ,ok=G=>{try{localStorage.setItem(CK,JSON.stringify(G))}catch(_){}return G};let e404=false;
