@@ -1935,11 +1935,19 @@ async function pollReqs(manual){if(SHARED)return;let n=0;
 function decideReq(t,rid,ok){const r=(t.requests||[]).find(x=>x.rid===rid);if(!r)return;r.status=ok?'accepted':'rejected';if(ok&&r.patch){applyPatch(t,r.patch);delete r.patch}
  if(ok&&r.pt){const i=Math.min(Math.max(+r.after||0,0),t.stops.length-1);const s=mkStop('اقتراح '+r.from,r.pt[0],r.pt[1]);s.mode='off';t.stops.splice(i+1,0,s);if(t.stops[i+2])t.stops[i+2].path=[]}
  save();vTrip();drawTrip();toast(ok?'قبلت الطلب — يوصل العضو التحديث':'رفضت الطلب')}
-if(!SHARED){setTimeout(()=>pollReqs(false),2500);setInterval(()=>{if(D.trips.some(t=>t.share&&t.share.topic&&(t.members||[]).length))pollReqs(false)},30000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')pollReqs(false)})}
+var NSUB={},NDB={};function ntfySub(topic,fn){if(!topic||NSUB[topic]||typeof EventSource==='undefined')return;try{const es=new EventSource(`${NTFY}/${topic}/sse`);NSUB[topic]=es;es.onmessage=e=>{try{const j=JSON.parse(e.data);if(j.event&&j.event!=='message')return}catch(_){}clearTimeout(NDB[topic]);NDB[topic]=setTimeout(fn,250)}}catch(_){}}
+function ownerSubs(){for(const t of D.trips)if(t.share&&t.share.topic&&(t.members||[]).length)ntfySub(t.share.topic+'-d',()=>pollReqs(false))}
+if(!SHARED){setTimeout(()=>{pollReqs(false);ownerSubs()},2500);setInterval(()=>{if(D.trips.some(t=>t.share&&t.share.topic&&(t.members||[]).length)){pollReqs(false);ownerSubs()}},30000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')pollReqs(false)})}
 /* member side */
 var SH=null;
-async function shFetch(){const r=await fetch('https://api.github.com/gists/'+SHQ,{headers:{Accept:'application/vnd.github+json'}});if(!r.ok)throw new Error(r.status===404?'الرابط غير صحيح أو انحذفت الرحلة':'تعذّر الاتصال');
- const g=await r.json(),f=g.files&&g.files['barr-trip.json'];if(!f)throw new Error('الرابط غير صحيح');return JSON.parse(f.truncated?await(await fetch(f.raw_url)).text():f.content)}
+async function shFetch(){const CK='barr.shG.'+SHQ,ok=G=>{try{localStorage.setItem(CK,JSON.stringify(G))}catch(_){}return G};let e404=false;
+ // ١) الرابط الخام — ما عليه حد طلبات
+ try{const own=localStorage.getItem('barr.shO.'+SHQ)||'alnuaimiak';const r=await fetch(`https://gist.githubusercontent.com/${own}/${SHQ}/raw/barr-trip.json?x=${Date.now()}`,{cache:'no-store'});if(r.ok){const G=JSON.parse(await r.text());if(G&&G.w)return ok(G)}}catch(_){}
+ // ٢) واجهة قيت هب
+ try{const r=await fetch('https://api.github.com/gists/'+SHQ,{headers:{Accept:'application/vnd.github+json'}});if(r.status===404)e404=true;if(r.ok){const g=await r.json(),f=g.files&&g.files['barr-trip.json'];if(g.owner&&g.owner.login)try{localStorage.setItem('barr.shO.'+SHQ,g.owner.login)}catch(_){}if(f)return ok(JSON.parse(f.truncated?await(await fetch(f.raw_url)).text():f.content))}}catch(_){}
+ // ٣) آخر نسخة محفوظة بالجوال
+ try{const c=localStorage.getItem(CK);if(c)return JSON.parse(c)}catch(_){}
+ throw new Error(e404?'الرابط غير صحيح أو انحذفت الرحلة':'ما قدرت أتصل — تأكد من النت وجرّب مرة ثانية')}
 async function shOpen(G,ph){const pk=await phoneKey(ph,ub64(G.s));for(const w of G.w){try{const x=await decS(pk,w);const key=await rawKey(x.k);return{me:x.n,key,data:await decS(key,G.d)}}catch(_){}}return null}
 function shLoginView(msg){document.body.classList.add('locked');head('دعوة لرحلة','دروب أبو خالد',false);
  P.innerHTML=`<div class="invite"><img src="icon-512.png" alt="شعار دروب أبو خالد">
@@ -1959,7 +1967,7 @@ async function shApply(G,o){document.body.classList.remove('locked');setTimeout(
  const evd=new Set(d.ev||[]),loc=[];try{const lp=JSON.parse(localStorage.getItem('barr.shpatch.'+SHQ));if(lp&&lp.at>SH.tripAt&&!evd.has(lp.id)){loc.push(lp);if(Date.now()-lp.sent>10*3600e3){await shPost(lp,false).catch(()=>{});lp.sent=Date.now();localStorage.setItem('barr.shpatch.'+SHQ,JSON.stringify(lp))}}}catch(_){}
  for(const q of shMine())if(q.k&&!evd.has(q.rid))loc.push(q);
  try{const ev=await shEvents('all');SH.since=ev.last;shMerge(loc.concat(ev.list))}catch(_){shMerge(loc)}
- setInterval(shLive,20000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')shLive()});
+ setInterval(shLive,20000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')shLive()});ntfySub(SH.data.topic+'-d',()=>shLive());
  const mine=shMine();let re=0;for(const q of mine){if(!d.dec[q.rid]&&!(d.ev||[]).includes(q.rid)&&Date.now()-q.sent>10*3600e3){await shPost(q,false);q.sent=Date.now();re++}}if(re)shSaveMine(mine);
  drawSites();go('trip','shared');drawTrip()}
 const shMine=()=>{try{return JSON.parse(localStorage.getItem('barr.shreq.'+SHQ))||[]}catch(_){return[]}};
