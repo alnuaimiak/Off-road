@@ -1335,7 +1335,7 @@ P.addEventListener('click',async e=>{const b=e.target.closest('[data-kt]');if(!b
  if(a==='add'){const amt=+(($('#kAmt').value||'').replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)));if(!(amt>0)){toast('اكتب المبلغ');$('#kAmt').focus();return}
   const p={id:uid(),who:($('#kWho')&&$('#kWho').value)||me,amt:Math.round(amt*100)/100,what:($('#kWhat').value||'').trim(),at:Date.now(),by:me};
   if(!SHARED){kittyOf(t).pays.push(p);save();render();toast('انضافت الدفعة');return}
-  SH.kitty.pays.push(p);render();try{await shPost({k:'pay',...p,from:me},false);const mine=shMine();mine.push({k:'pay',...p,from:me,rid:p.id,sent:Date.now()});shSaveMine(mine);toast('انضافت دفعتك ✓')}catch(_){toast('انحفظت عندك — بترسل لما يرجع النت')}return}
+  SH.kitty.pays.push(p);render();const q={k:'pay',...p,from:me,rid:p.id,sent:0};let mine=shMine();mine.push(q);shSaveMine(mine);try{await shPost({k:'pay',...p,from:me},false);mine=shMine();const x=mine.find(z=>z.rid===p.id);if(x)x.sent=Date.now();shSaveMine(mine);toast('انضافت دفعتك ✓ — توصل للكل')}catch(_){toast('انحفظت عندك — بترسل لما يرجع النت')}return}
  if(a==='rm'){const id=b.dataset.id;if(!confirm('تحذف هالدفعة؟'))return;const k=kittyOf(t);k.del=k.del||[];k.del.push(id);
   if(!SHARED){k.pays=k.pays.filter(p=>p.id!==id);save();render();return}
   k.pays=k.pays.filter(p=>p.id!==id);render();try{const q={k:'unpay',id:uid(),pid:id,from:me,at:Date.now()};await shPost(q,false);const mine=shMine();mine.push({...q,rid:q.id,sent:Date.now()});shSaveMine(mine)}catch(_){}}});
@@ -1346,6 +1346,7 @@ function claimApply(t,q){if(q.k==='gadd'){t.gear=t.gear||[];if(!q.g||t.gear.some
  const L2=q.t==='g'?(t.gear||[]):q.t==='i'?(t.meals||[]).flatMap(m=>m.items||[]):(t.meals||[]);const o=L2.find(x=>x.id===q.oid);if(!o)return false;const cur=o.who||'';if(q.who&&q.who===q.from&&(!cur||cur===q.from)){o.who=q.who;return true}if(!q.who&&cur===q.from){o.who='';return true}return false}
 function ownerEvent(t,q){const sh=t.share;sh.ev=sh.ev||[];const id=q.id||q.rid;if(sh.ev.includes(id))return 0;sh.ev.push(id);if(sh.ev.length>400)sh.ev=sh.ev.slice(-400);const mem=(t.members||[]).find(m=>m.name===q.from);t.requests=t.requests||[];const k=kittyOf(t);
  if(q.k==='pay'){if(!k.pays.some(p=>p.id===q.id)&&!k.del.includes(q.id))k.pays.push({id:q.id,who:q.who,amt:+q.amt,what:q.what||'',at:q.at,by:q.from});return 1}
+ if(q.k==='price'&&mem&&q.pk){priceApply(t,q);t.updatedAt=Date.now();return 1}
  if(q.k==='unpay'){k.del.push(q.pid);k.pays=k.pays.filter(p=>p.id!==q.pid);return 1}
  if(q.k==='kcfg'&&mem&&mem.perm==='edit'){Object.assign(k,q.cfg||{});return 1}
  if(q.k==='kmark'&&q.mark&&((mem&&mem.perm==='edit')||q.from===(k.treasurer||ownerNm()))){const f=q.mark.f;k[f]=k[f]||{};k[f][q.mark.n]=q.mark.v;return 1}
@@ -1360,16 +1361,17 @@ function shSetTrip(tp){const t=JSON.parse(JSON.stringify(tp));t.id='shared';t.sh
 function shMerge(list){const d=SH.data,ed=n=>d.perms&&d.perms[n]==='edit',done=new Set(d.ev||[]);let ch=0,pt=null;
  for(const q of list){const id=q.id||q.rid;if(!q.k||done.has(id))continue;
   if(q.k==='state'){if(q.at>(SH.stateAt||0)){SH.stateAt=q.at;if(q.perms){d.perms=q.perms;SH.canEdit=q.perms[SH.me]==='edit'}if(q.members)d.members=q.members;if(q.dec)d.dec=Object.assign(d.dec||{},q.dec);
-    if(q.kitty){const loc=SH.kitty.pays||[],k2=JSON.parse(JSON.stringify(q.kitty));k2.pays=k2.pays||[];k2.del=k2.del||[];for(const p of loc)if(!k2.pays.some(x=>x.id===p.id)&&!k2.del.includes(p.id)&&p.at>(q.at-36e5*12))k2.pays.push(p);SH.kitty=k2}
+    if(q.kitty){const loc=SH.kitty.pays||[],k2=JSON.parse(JSON.stringify(q.kitty));k2.pays=k2.pays||[];k2.del=k2.del||[];for(const p of loc)if(!k2.pays.some(x=>x.id===p.id)&&!k2.del.includes(p.id)&&(p.at>(q.at-36e5*12)||shMine().some(z=>z.k==='pay'&&z.rid===p.id)))k2.pays.push(p);SH.kitty=k2}
     if(q.trip&&q.at>SH.tripAt&&(q.pa||0)>=(SH.myPatchAt||0)){SH.tripAt=q.at;pt=q.trip;SH.lastSent=JSON.stringify(q.trip)}ch++}}
-  else if(q.k==='claim'||q.k==='gadd'){const t=pt?null:tripById('shared');if(t&&claimApply(t,q))ch++;else if(pt){SH.pendClaims=(SH.pendClaims||[]).concat(q)}}
+  else if(q.k==='claim'||q.k==='gadd'||q.k==='price'){const t=pt?null:tripById('shared');if(t&&(q.k==='price'?priceApply(t,q):claimApply(t,q)))ch++;else if(pt){SH.pendClaims=(SH.pendClaims||[]).concat(q)}}
   else if(q.k==='patch'&&ed(q.from)&&q.at>SH.tripAt){SH.tripAt=q.at;pt=q.trip;SH.lastSent=JSON.stringify(q.trip)}
   else if(q.k==='pay'&&!SH.kitty.pays.some(p=>p.id===q.id)&&!SH.kitty.del.includes(q.id)){SH.kitty.pays.push({id:q.id,who:q.who,amt:+q.amt,what:q.what||'',at:q.at,by:q.from});ch++}
   else if(q.k==='unpay'&&!SH.kitty.del.includes(q.pid)){SH.kitty.del.push(q.pid);SH.kitty.pays=SH.kitty.pays.filter(p=>p.id!==q.pid);ch++}
   else if(q.k==='kcfg'&&ed(q.from)){Object.assign(SH.kitty,q.cfg||{});ch++}
   else if(q.k==='kmark'&&q.mark&&(ed(q.from)||q.from===(SH.kitty.treasurer||d.owner))){const f=q.mark.f;SH.kitty[f]=SH.kitty[f]||{};SH.kitty[f][q.mark.n]=q.mark.v;ch++}}
- if(pt){shSetTrip(pt);const t=tripById('shared');for(const q of SH.pendClaims||[])claimApply(t,q);SH.pendClaims=[];ch++}return ch}
-async function shLive(){if(!SH||!SH.data)return;try{const ev=await shEvents(SH.since);SH.since=ev.last;const ch=shMerge(ev.list);const ae=document.activeElement;if(ch&&!(ae&&/INPUT|TEXTAREA|SELECT/.test(ae.tagName)&&P.contains(ae))){render();drawTrip()}}catch(_){}}
+ if(pt){shSetTrip(pt);const t=tripById('shared');for(const q of SH.pendClaims||[])q.k==='price'?priceApply(t,q):claimApply(t,q);SH.pendClaims=[];
+  for(const q of shMine())if(q.k==='price'&&q.at>SH.tripAt-12*36e5&&!(d.ev||[]).includes(q.rid))priceApply(t,q);ch++}return ch}
+async function shLive(){if(!SH||!SH.data)return;try{const mine=shMine();let re=0;for(const q of mine)if(!q.sent&&q.k){try{const {rid,sent,...body}=q;await shPost(body.id?body:{...body,id:rid},false);q.sent=Date.now();re++}catch(_){break}}if(re)shSaveMine(mine)}catch(_){}try{const ev=await shEvents(SH.since);SH.since=ev.last;const ch=shMerge(ev.list);const ae=document.activeElement;if(ch&&!(ae&&/INPUT|TEXTAREA|SELECT/.test(ae.tagName)&&P.contains(ae))){render();drawTrip()}}catch(_){}}
 var SHE={t:null};window.shLive=shLive;P.addEventListener('click',e=>{if(e.target.closest('button,[data-act],[data-kt],[data-pa],[data-sa]'))S.uAct=Date.now()},true);P.addEventListener('keydown',e=>{if(e.key==='Enter')S.uAct=Date.now()},true);
 function shEditSchedule(){if(!CANED())return;clearTimeout(SHE.t);SHE.t=setTimeout(shEditPush,1500)}
 async function shEditPush(){const t=tripById('shared');if(!t)return;const pay=sharePayload(t),js=JSON.stringify(pay);if(js===SH.lastSent)return;const q={k:'patch',id:uid(),from:SH.me,at:Date.now(),trip:pay};SH.lastSent=js;SH.tripAt=q.at;SH.myPatchAt=q.at;
@@ -1792,7 +1794,9 @@ function priceSum(t,list,f){const pr=list.filter(x=>pPrice(t,x));if(!pr.length)r
  if(f)return`<div class="row" style="justify-content:space-between"><b>💵 ${sar(tot)}</b><span class="note">مجموع المسعّر (${pr.length} صنف)</span></div>`;
  const by={};for(const x of pr){const w=x.who==='*'?'مقسّم':(x.who||'بدون مسؤول');by[w]=(by[w]||0)+pPrice(t,x)}
  return`<div class="row" style="justify-content:space-between"><b style="font-size:20px">💵 ${sar(tot)}</b><span class="note">المجموع — ${pr.length} من ${list.length} صنف مسعّر</span></div>${Object.keys(by).length>1||!by['بدون مسؤول']?`<div class="chips" style="flex-wrap:wrap">${Object.entries(by).map(([w,v])=>`<span class="chip" style="cursor:default">${esc(w)}: ${sar(v)}</span>`).join('')}</div>`:''}`}
-document.addEventListener('change',e=>{const el=e.target.closest('[data-pp]');if(!el||S.view!=='prep')return;const t=tripById(S.id);if(!t)return;const v=parseFloat(deAr(el.value||'').replace(/[^\d.]/g,''));t.prices=t.prices||{};if(v>0)t.prices[el.dataset.pp]=v;else delete t.prices[el.dataset.pp];t.updatedAt=Date.now();save();vPrep()});
+document.addEventListener('change',e=>{const el=e.target.closest('[data-pp]');if(!el||S.view!=='prep')return;const t=tripById(S.id);if(!t)return;const v=parseFloat(deAr(el.value||'').replace(/[^\d.]/g,''));t.prices=t.prices||{};if(v>0)t.prices[el.dataset.pp]=v;else delete t.prices[el.dataset.pp];t.updatedAt=Date.now();save();vPrep();if(SHARED&&SH)shSendQ({k:'price',id:uid(),from:SH.me,at:Date.now(),pk:el.dataset.pp,v:v>0?v:0})});
+function priceApply(t,q){t.prices=t.prices||{};if(+q.v>0)t.prices[q.pk]=+q.v;else delete t.prices[q.pk];return true}
+async function shSendQ(q){let mine=shMine();mine.push({...q,rid:q.id,sent:0});shSaveMine(mine);try{await shPost(q,false);mine=shMine();const x=mine.find(z=>z.rid===q.id);if(x)x.sent=Date.now();shSaveMine(mine)}catch(_){toast('انحفظ عندك — بيرسل لما يرجع النت')}}
 function vPrep(){const t=tripById(S.id);if(!t){back();return}t.meals=t.meals||[];t.gear=t.gear||[];const tab=S.prepTab||'meals',days=plan(t).days.length;head('الوجبات والتجهيزات',t.name,true);
  const tabs=`<div class="seg"><button data-pa="tab" data-v="meals" aria-pressed="${tab==='meals'}">🍽️ الوجبات</button><button data-pa="tab" data-v="gear" aria-pressed="${tab==='gear'}">⛺ التجهيزات</button><button data-pa="tab" data-v="list" aria-pressed="${tab==='list'}">🧺 القائمة</button></div>`;
  let body='';
