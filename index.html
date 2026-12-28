@@ -164,7 +164,7 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
 .leaflet-tooltip.lbl::before{display:none}
 a{color:var(--blue)}
 #mapFilter{position:absolute;z-index:550;top:14px;inset-inline:74px 14px;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:2px}
-#gUnder{position:absolute;inset:0;display:none}.gon #gUnder{display:block}.gon #map{background:transparent}.gon .leaflet-bottom.leaflet-left{bottom:26px}.gon .leaflet-bottom.leaflet-right{bottom:16px}
+#gUnder{position:absolute;inset:0;display:none;overflow:hidden}#gRot{position:absolute;inset:0}#gIn{width:100%;height:100%}#gAt{display:none;position:absolute;left:8px;bottom:4px;font:600 13px sans-serif;color:#fff;text-shadow:0 0 3px #000,0 0 2px #000}#gUnder.css #gAt{display:block}.gon #gUnder{display:block}.gon #map{background:transparent}.gon .leaflet-bottom.leaflet-left{bottom:26px}.gon .leaflet-bottom.leaflet-right{bottom:16px}
 #gBar{position:absolute;z-index:650;top:14px;inset-inline:74px 14px;display:flex;gap:6px;background:var(--card);border-radius:14px;padding:6px;box-shadow:0 4px 18px rgba(0,0,0,.3)}#gBar input{flex:1;min-width:0;min-height:42px;font-size:16px}#gBar .btn{min-height:42px;padding:4px 12px}
 #gRes .psi,.psr .psi{width:100%}.gJ{position:sticky;top:0;z-index:2;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:8px;background:var(--card)}.gJ .chip{white-space:nowrap;flex:none}.gS{background:var(--card);padding:8px 12px 4px;font-size:13px;font-weight:700;color:var(--green);border-top:2px solid var(--line)}.gS:first-child{border-top:0}
 #tPick{position:fixed;inset:0;z-index:3000;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center}#tPick>div{background:var(--bg);width:min(560px,100%);max-height:75vh;overflow:auto;border-radius:18px 18px 0 0;padding:16px;display:grid;gap:8px}
@@ -215,7 +215,7 @@ button.listHead .chev{font-size:18px;opacity:.7}
     <div id="panel"></div>
   </section>
   <div id="mapBox"><button id="mapPeek" aria-label="اعرض الخريطة">🗺️ اضغط لعرض الخريطة</button>
-    <div id="gUnder" dir="ltr"></div><div id="map" dir="ltr"></div>
+    <div id="gUnder" dir="ltr"><div id="gRot"><div id="gIn"></div></div><b id="gAt">Google Maps</b></div><div id="map" dir="ltr"></div>
     <div class="fab">
       <button id="bFind" aria-label="بحث" title="بحث"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg></button>
       <button id="bFull" aria-label="تكبير الخريطة" title="تكبير الخريطة"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
@@ -437,19 +437,24 @@ for(const k of Object.keys(GBT)){T[k]=L.gridLayer({maxZoom:k==='gter'?19:21});T[
 function gUse(){const d=ymd(new Date()),u=gCfg().use;return u&&u.d===d?u:{d,t:0,s:0}}
 function gCount(k){const u=gUse();u[k]=(u[k]||0)+1;gSave({use:u});if(u[k]===85)toast('⚠️ قربت من حد قوقل المجاني اليوم (100) — يرجع بكرة')}
 async function gErr(r){let m='';try{m=(await r.json()).error.message}catch(_){}return new Error(r.status===429?'خلص الحد المجاني اليوم — يرجع بكرة':(m||('HTTP '+r.status)))}
-function gLoad(){const key=gCfg().key;if(GLP)return GLP;GLK=key;GLP=new Promise((ok,no)=>{const tm=setTimeout(()=>no(new Error('قوقل ما رد')),15000);window.__gmReady=()=>{clearTimeout(tm);ok()};window.gm_authFailure=()=>{GM=null;$('#gUnder').innerHTML='';GLP=null;GLK='bad';if(GBT[base])gTemp('قوقل رفض المفتاح للخريطة — تأكد منه من «ربط قوقل ماب»');const x=$('#gMapT');if(x)x.textContent='❌ الخريطة: قوقل رفض المفتاح'};
+function gLoad(){const key=gCfg().key;if(GLP)return GLP;GLK=key;GLP=new Promise((ok,no)=>{const tm=setTimeout(()=>no(new Error('قوقل ما رد')),15000);window.__gmReady=()=>{clearTimeout(tm);ok()};window.gm_authFailure=()=>{GM=null;$('#gIn').innerHTML='';GLP=null;GLK='bad';if(GBT[base])gTemp('قوقل رفض المفتاح للخريطة — تأكد منه من «ربط قوقل ماب»');const x=$('#gMapT');if(x)x.textContent='❌ الخريطة: قوقل رفض المفتاح'};
  const el=document.createElement('script');el.async=true;el.src='https://maps.googleapis.com/maps/api/js?v=weekly&loading=async&language=ar&region=SA&callback=__gmReady&key='+encodeURIComponent(key);el.onerror=()=>{clearTimeout(tm);no(new Error('ما قدرت أحمّل خرائط قوقل'))};document.head.appendChild(el)});GLP.catch(()=>{GLP=null});return GLP}
-function gSync(c,z){if(!GM||!GBT[base])return;c=c||map.getCenter();GM.moveCamera({center:{lat:c.lat,lng:c.lng},zoom:z==null?map.getZoom():z})}
+/* rotation: vector map turns by heading; if this phone/map type ignores heading we turn the whole Google layer instead */
+var GCSS={},GCH=0,GOV=null;
+function gLay(b){const u=$('#gUnder'),i=$('#gRot');if(!b){if(u.classList.contains('css')){u.classList.remove('css');i.style.cssText=''}return}
+ const w=u.clientWidth,h=u.clientHeight,d=Math.ceil(Math.hypot(w,h));u.classList.add('css');i.style.cssText=`inset:auto;width:${d}px;height:${d}px;left:${(w-d)/2}px;top:${(h-d)/2}px;transform:rotate(${b}deg)`}
+function gSync(c,z){if(!GM||!GBT[base])return;c=c||map.getCenter();const b=map.getBearing?map.getBearing():0,css=!!(b&&GCSS[base]);gLay(css?b:0);GM.moveCamera({center:{lat:c.lat,lng:c.lng},zoom:z==null?map.getZoom():z,heading:css?0:(360-b)%360,tilt:0});if(b&&!css){clearTimeout(GCH);GCH=setTimeout(gCheck,350)}}
+function gCheck(){const b=map.getBearing?map.getBearing():0;if(!GM||!GBT[base]||!b||GCSS[base])return;if(map._animatingZoom){GCH=setTimeout(gCheck,350);return}let ok=false;try{if(!GM.getRenderingType||GM.getRenderingType()==='VECTOR'){const sz=map.getSize(),pt=L.point(sz.x*.2,sz.y*.25),ll=map.containerPointToLatLng(pt),q=GOV&&GOV.getProjection()&&GOV.getProjection().fromLatLngToContainerPixel(new google.maps.LatLng(ll.lat,ll.lng));ok=!!q&&Math.hypot(q.x-pt.x,q.y-pt.y)<25}}catch(_){}if(!ok){GCSS[base]=1;gSync()}}
 function gSyncQ(){if(!GM||!GBT[base]||GRAF)return;GRAF=requestAnimationFrame(()=>{GRAF=0;gSync()})}
-map.on('move zoom moveend zoomend resize',gSyncQ);map.on('zoomanim',e=>gSync(e.center,e.zoom));
-map.on('rotate',()=>{if(GBT[base]&&map.getBearing&&map.getBearing())map.setBearing(0)});
-function gUnder(on){$('#mapBox').classList.toggle('gon',on);if(on&&map.setBearing&&map.getBearing())map.setBearing(0);for(const h of['touchRotate','shiftKeyRotate'])if(map[h])map[h][on?'disable':'enable']()}
+map.on('move zoom moveend zoomend resize rotate',gSyncQ);map.on('zoomanim',e=>gSync(e.center,e.zoom));
+
+function gUnder(on){$('#mapBox').classList.toggle('gon',on)}
 async function gBase(b){if(!gCfg().key){if(SHARED){toast('خرائط قوقل عند صاحب الرحلة بس');return}toast('أول شي اربط قوقل ماب — مجاني وبدون بطاقة');go('gmaps');return}
  if(GLK==='bad'){toast('قوقل رافض المفتاح — حط مفتاح صحيح');go('gmaps');return}
  if(!navigator.onLine){gTemp('خرائط قوقل تحتاج إنترنت — شغّلت المحفوظة');return}
  try{if(GLK&&GLK!=='bad'&&GLK!==gCfg().key){localStorage.setItem('barr.base',b);location.reload();return}
   await gLoad();const{Map:GMap}=await google.maps.importLibrary('maps');setBaseNow(b);gUnder(true);const c=map.getCenter();
-  if(!GM){GM=new GMap($('#gUnder'),{center:{lat:c.lat,lng:c.lng},zoom:map.getZoom(),mapTypeId:GBT[b],disableDefaultUI:true,gestureHandling:'none',keyboardShortcuts:false,isFractionalZoomEnabled:true,clickableIcons:false});gCount('t')}else GM.setMapTypeId(GBT[b]);gSync()}
+  if(!GM){GM=new GMap($('#gIn'),{renderingType:'VECTOR',tilt:0,heading:0,center:{lat:c.lat,lng:c.lng},zoom:map.getZoom(),mapTypeId:GBT[b],disableDefaultUI:true,gestureHandling:'none',keyboardShortcuts:false,isFractionalZoomEnabled:true,clickableIcons:false});gCount('t');try{GOV=new google.maps.OverlayView();GOV.onAdd=GOV.draw=GOV.onRemove=()=>{};GOV.setMap(GM)}catch(_){GOV=null}}else GM.setMapTypeId(GBT[b]);gSync()}
  catch(e){gTemp('خرائط قوقل ما فتحت: '+String(e.message).slice(0,110))}}
 function gTemp(msg){const keep=localStorage.getItem('barr.base');setBaseNow('hyb');if(GBT[keep])try{localStorage.setItem('barr.base',keep)}catch(_){}if(msg)toast(msg)}
 window.addEventListener('online',()=>{const w=localStorage.getItem('barr.base');if(GBT[w]&&base!==w&&gCfg().key)gBase(w)});
