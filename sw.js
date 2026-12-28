@@ -1,5 +1,5 @@
 /* دفتر البر — service worker: يشغّل التطبيق بدون إنترنت */
-const V='barr-v79';
+const V='barr-v80';
 const SHELL=['./','./index.html','./manifest.json','./reserves.json','./icon-192.png','./icon-512.png','./logo-112.png','./icon-maskable-512.png','https://unpkg.com/leaflet@1.9.4/dist/leaflet.js'];
 const TILE_HOSTS=['server.arcgisonline.com','tile.opentopomap.org','a.tile.opentopomap.org','b.tile.opentopomap.org','c.tile.opentopomap.org','tile.openstreetmap.org'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>Promise.all(SHELL.map(u=>c.add(new Request(u,{mode:u.startsWith('http')?'no-cors':'same-origin'})).catch(()=>{}))))); self.skipWaiting()});
@@ -10,6 +10,6 @@ self.addEventListener('fetch',e=>{const req=e.request;if(req.method!=='GET')retu
  if(u.origin===location.origin&&(u.pathname.includes('/desert/')||u.pathname.includes('/tracks/'))&&!u.pathname.endsWith('index.json')){e.respondWith(cacheFirst(req,'barr-desert'));return}
  if(u.origin===location.origin){e.respondWith(netFirst(req,V));return}
  if(TILE_HOSTS.includes(u.hostname)){e.respondWith(cacheFirst(req,'barr-tiles'));return}
- if(u.hostname==='unpkg.com'||u.hostname.endsWith('gstatic.com')||u.hostname==='fonts.googleapis.com'){e.respondWith(cacheFirst(req,V));return}
+ if(u.hostname==='unpkg.com'||(u.hostname.endsWith('gstatic.com')&&u.hostname!=='maps.gstatic.com')||u.hostname==='fonts.googleapis.com'){e.respondWith(cacheFirst(req,V));return}
  if(u.hostname==='api.open-meteo.com'||u.hostname==='router.project-osrm.org'){e.respondWith(netFirst(req,'barr-api'));return}
 });
