@@ -2476,7 +2476,7 @@ async function invAi(t,b){b.disabled=true;b.textContent='أفكر بعبارات
 const invKeep=(v,off)=>({...(off?{off:1}:{}),hype:v.hype,pics:v.pics,opts:v.opts,greet:v.greet,own:v.own,sg:v.sg});
 const invSig=t=>t.stops.map(s=>nrm(s.name)).join('|').slice(0,1500);
 /* phrases and photos arrive in the background; the card and the link never wait for them */
-async function invMore(t,man){const v=t.inv,sg=invSig(t),me=INVS;if(me.find||!man&&v.sg===sg)return;me.find=1;invPicsDraw(t);let ph=null;
+async function invMore(t,man){const v=t.inv,sg=invSig(t),me=INVS;if(me.find||!man&&(v.sg===sg||me.tried===sg))return;me.find=1;me.tried=sg;invPicsDraw(t);let ph=null;
  const A1=!man&&!v.own&&aiCfg().key&&navigator.onLine?invPhr(t).then(()=>{if(HYPE.includes(v.hype)&&!me.sent)v.hype=v.opts[0]}).catch(()=>{}):null;
  try{await Promise.race([invFind(t,!man),new Promise((_,j)=>setTimeout(()=>j(new Error('مكتبة الصور تأخرت')),75000))]);v.sg=sg}catch(e){ph=e}await A1;me.find=0;me.fErr=ph?ph.message||'ما قدرت أدوّر صور':'';if(t.inv!==v)return;if(!v.pics)v.pics=[];invSave(t);invPicsDraw(t);if(S.view==='invite'&&S.id===t.id){const h=$('#invH');if(h&&document.activeElement!==h&&!v.own)h.value=v.hype}if(INVS===me)await invPrep(t)}
 function invPicsDraw(t){const e=$('#ivPics');if(e&&S.view==='invite'&&S.id===t.id)e.innerHTML=invPicsUI(t)}
